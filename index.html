@@ -477,9 +477,13 @@ $("notificationPermission").addEventListener("click",async () => {
       throw new Error("Сервер не зарегистрировал устройство (HTTP " + response.status + ")");
     }
 
-    await syncSettings();
+    const synced = await syncSettings();
 
-    $("saveStatus").textContent = data[language].saved;
+if (!synced) {
+  throw new Error("Настройки не отправлены на сервер");
+}
+
+$("saveStatus").textContent = data[language].saved;
 
     const synced = await syncSettings();
 
