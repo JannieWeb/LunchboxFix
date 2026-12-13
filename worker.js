@@ -15,7 +15,7 @@ function json(data, status = 200) {
   });
 }
 
-function localTime(timezone) {
+function getLocalTime(timezone) {
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: timezone,
     weekday: "short",
@@ -28,12 +28,17 @@ function localTime(timezone) {
   }).formatToParts(new Date());
 
   const p = Object.fromEntries(
-    parts.map(x => [x.type, x.value])
+    parts.map(item => [item.type, item.value])
   );
 
   const weekdays = {
-    Mon: 1, Tue: 2, Wed: 3, Thu: 4,
-    Fri: 5, Sat: 6, Sun: 7
+    Mon: 1,
+    Tue: 2,
+    Wed: 3,
+    Thu: 4,
+    Fri: 5,
+    Sat: 6,
+    Sun: 7
   };
 
   return {
@@ -83,15 +88,18 @@ export default {
         });
       }
 
-      if (url.pathname === "/subscribe" &&
-          request.method === "POST") {
-
+      if (
+        url.pathname === "/subscribe" &&
+        request.method === "POST"
+      ) {
         const sub = await request.json();
 
-        if (!sub.endpoint ||
-            !sub.endpoint.startsWith("https://") ||
-            !sub.keys?.p256dh ||
-            !sub.keys?.auth) {
+        if (
+          !sub.endpoint ||
+          !sub.endpoint.startsWith("https://") ||
+          !sub.keys?.p256dh ||
+          !sub.keys?.auth
+        ) {
           return json({ error: "Invalid subscription" }, 400);
         }
 
@@ -100,7 +108,8 @@ export default {
           (id, endpoint, subscription_json)
           VALUES (?, ?, ?)
           ON CONFLICT(endpoint)
-          DO UPDATE SET subscription_json = excluded.subscription_json
+          DO UPDATE SET
+            subscription_json = excluded.subscription_json
         `).bind(
           crypto.randomUUID(),
           sub.endpoint,
@@ -110,19 +119,36 @@ export default {
         return json({ success: true });
       }
 
-      if (url.pathname === "/settings" &&
-          request.method === "POST") {
-
+      if (
+        url.pathname === "/settings" &&
+        request.method === "POST"
+      ) {
         const s = await request.json();
+
+        const validTime = value =>
+          typeof value === "string" &&
+          /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
 
         if (
           !s.endpoint ||
-          !/^\d{2}:\d{2}$/.test(s.morningTime) ||
-          !/^\d{2}:\d{2}$/.test(s.eveningTime) ||
+          !validTime(s.morningTime) ||
+          !validTime(s.eveningTime) ||
           !Array.isArray(s.days) ||
-          s.days.some(d => !Number.isInteger(d) || d < 1 || d > 7)
+          s.days.some(
+            d => !Number.isInteger(d) || d < 1 || d > 7
+          )
         ) {
           return json({ error: "Invalid settings" }, 400);
+        }
+
+        const timezone = s.timezone || "Europe/Nicosia";
+
+        try {
+          new Intl.DateTimeFormat("en-GB", {
+            timeZone: timezone
+          });
+        } catch {
+          return json({ error: "Invalid timezone" }, 400);
         }
 
         const subscription = await env.DB.prepare(
@@ -130,7 +156,10 @@ export default {
         ).bind(s.endpoint).first();
 
         if (!subscription) {
-          return json({ error: "Subscription not found" }, 404);
+          return json(
+            { error: "Subscription not found" },
+            404
+          );
         }
 
         await env.DB.prepare(`
@@ -157,8 +186,8 @@ export default {
           s.morningTime,
           s.eveningEnabled ? 1 : 0,
           s.eveningTime,
-          JSON.stringify(s.days),
-          s.timezone || "Europe/Nicosia"
+          JSON.stringify([...new Set(s.days)]),
+          timezone
         ).run();
 
         return json({ success: true });
@@ -168,29 +197,35 @@ export default {
 
     } catch (error) {
       console.error(error);
-      return json({ error: "Server error" }, 500);
+      return json({ error: error.message }, 500);
     }
   },
 
   async scheduled(controller, env, ctx) {
     const rows = await env.DB.prepare(`
-      SELECT r.*, p.subscription_json
+      SELECT
+        r.*,
+        p.subscription_json
       FROM reminder_preferences r
       JOIN push_subscriptions p
-      ON p.endpoint = r.endpoint
+        ON p.endpoint = r.endpoint
     `).all();
 
     for (const row of rows.results) {
       try {
-        const local = localTime(
+        const local = getLocalTime(
           row.timezone || "Europe/Nicosia"
         );
 
         const days = JSON.parse(row.days || "[]");
 
-        if (!days.includes(local.day)) continue;
+        if (!days.includes(local.day)) {
+          continue;
+        }
 
-        const subscription = JSON.parse(row.subscription_json);
+        const subscription = JSON.parse(
+          row.subscription_json
+        );
 
         const reminders = [
           {
@@ -214,7 +249,9 @@ export default {
             !reminder.enabled ||
             reminder.time !== local.time ||
             reminder.last === local.date
-          ) continue;
+          ) {
+            continue;
+          }
 
           const result = await sendPush(
             env,
@@ -222,7 +259,10 @@ export default {
             reminder.body
           );
 
-          if (result.status === 404 || result.status === 410) {
+          if (
+            result.status === 404 ||
+            result.status === 410
+          ) {
             await env.DB.prepare(
               "DELETE FROM push_subscriptions WHERE endpoint = ?"
             ).bind(row.endpoint).run();
@@ -235,17 +275,22 @@ export default {
           }
 
           if (result.ok) {
-            const column = reminder.type === "morning"
-              ? "last_morning_sent"
-              : "last_evening_sent";
+            const column =
+              reminder.type === "morning"
+                ? "last_morning_sent"
+                : "last_evening_sent";
 
-            await env.DB.prepare(
-              `UPDATE reminder_preferences
-               SET ${column} = ?
-               WHERE endpoint = ?`
-            ).bind(local.date, row.endpoint).run();
+            await env.DB.prepare(`
+              UPDATE reminder_preferences
+              SET ${column} = ?
+              WHERE endpoint = ?
+            `).bind(
+              local.date,
+              row.endpoint
+            ).run();
           }
         }
+
       } catch (error) {
         console.error("Reminder error:", error);
       }
