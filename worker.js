@@ -1,12 +1,14 @@
+import { buildPushPayload } from "@block65/webcrypto-web-push";
+
 const APP_ORIGIN = "https://jannieweb.github.io";
 
-function response(data, status = 200) {
+function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
     headers: {
       "Content-Type": "application/json",
       "Access-Control-Allow-Origin": APP_ORIGIN,
-      "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type"
     }
   });
@@ -17,7 +19,7 @@ export default {
     const url = new URL(request.url);
 
     if (request.method === "OPTIONS") {
-      return response({}, 200);
+      return json({});
     }
 
     try {
@@ -26,23 +28,19 @@ export default {
           "SELECT 1 AS connection_test"
         ).first();
 
-        return response({
+        return json({
           app: "Lunchbox Fix",
           database: "connected",
           test: result
         });
       }
 
-      if (url.pathname === "/subscribe" && request.method === "POST") {
-        const subscription = await request.json();
+      if (url.pathname === "/subscribe" &&
+          request.method === "POST") {
+        const sub = await request.json();
 
-        if (
-          !subscription.endpoint ||
-          !subscription.endpoint.startsWith("https://") ||
-          !subscription.keys?.p256dh ||
-          !subscription.keys?.auth
-        ) {
-          return response({ error: "Invalid subscription" }, 400);
+        if (!sub.endpoint || !sub.keys?.p256dh || !sub.keys?.auth) {
+          return json({ error: "Invalid subscription" }, 400);
         }
 
         await env.DB.prepare(`
@@ -53,30 +51,64 @@ export default {
           DO UPDATE SET subscription_json = excluded.subscription_json
         `).bind(
           crypto.randomUUID(),
-          subscription.endpoint,
-          JSON.stringify(subscription)
+          sub.endpoint,
+          JSON.stringify(sub)
         ).run();
 
-        return response({ success: true });
+        return json({ success: true });
       }
 
-      if (url.pathname === "/subscribe" && request.method === "DELETE") {
-        const data = await request.json();
+      if (url.pathname === "/test-push" &&
+          request.method === "POST") {
+        const rows = await env.DB.prepare(
+          "SELECT endpoint, subscription_json FROM push_subscriptions"
+        ).all();
 
-        await env.DB.prepare(
-          "DELETE FROM push_subscriptions WHERE endpoint = ?"
-        ).bind(data.endpoint).run();
+        const vapid = {
+          subject: env.VAPID_SUBJECT,
+          publicKey: env.VAPID_PUBLIC_KEY,
+          privateKey: env.VAPID_PRIVATE_KEY
+        };
 
-        return response({ success: true });
+        const results = [];
+
+        for (const row of rows.results) {
+          const sub = JSON.parse(row.subscription_json);
+
+          try {
+            const payload = await buildPushPayload({
+              data: {
+                title: "Lunchbox Fix",
+                body: "Тестовое уведомление работает!",
+                url: "https://jannieweb.github.io/LunchboxFix/"
+              },
+              options: { ttl: 60 }
+            }, sub, vapid);
+
+            const sent = await fetch(sub.endpoint, payload);
+
+            if (sent.status === 404 || sent.status === 410) {
+              await env.DB.prepare(
+                "DELETE FROM push_subscriptions WHERE endpoint = ?"
+              ).bind(row.endpoint).run();
+            }
+
+            results.push({ status: sent.status });
+          } catch (error) {
+            results.push({ error: error.message });
+          }
+        }
+
+        return json({
+          subscriptions: rows.results.length,
+          results
+        });
       }
 
-      return response({ error: "Not found" }, 404);
+      return json({ error: "Not found" }, 404);
 
     } catch (error) {
-      return response({
-        error: "Server error",
-        message: error.message
-      }, 500);
+      return json({ error: error.message }, 500);
     }
   }
 };
