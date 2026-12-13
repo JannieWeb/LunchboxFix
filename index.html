@@ -10,7 +10,79 @@
 <link rel="icon" type="image/png" href="D11631A9-8449-4AFF-B8F4-3751F653C5B5.png">
 <link rel="apple-touch-icon" href="D11631A9-8449-4AFF-B8F4-3751F653C5B5.png">
 
-<style>
+.reminder-row {
+    padding: 13px 0;
+    border-top: 1px solid #f0f1ed;
+}
+.reminder-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+.reminder-title {
+    font-size: 15px;
+    font-weight: 600;
+}
+.reminder-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+}
+input[type="time"] {
+    font: inherit;
+    border: 1px solid #d5d9d0;
+    border-radius: 10px;
+    padding: 8px;
+    background: white;
+    color: #30352f;
+}
+.reminder-switch {
+    width: 42px;
+    height: 24px;
+    accent-color: #779574;
+}
+.days {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 10px;
+}
+.day {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 39px;
+    height: 36px;
+    border: 1px solid #d5d9d0;
+    border-radius: 10px;
+    background: white;
+    color: #465b46;
+    font-size: 13px;
+}
+.day input {
+    position: absolute;
+    opacity: 0;
+}
+.day:has(input:checked) {
+    background: #779574;
+    color: white;
+    border-color: #779574;
+}
+.small-note {
+    font-size: 12px;
+    color: #858b80;
+    line-height: 1.45;
+    margin-top: 10px;
+}
+.save-status {
+    font-size: 12px;
+    color: #557653;
+    min-height: 17px;
+    margin-top: 8px;
+}
+    <style>
 * {
     box-sizing: border-box;
 }
@@ -190,7 +262,47 @@ footer {
 
 <div id="tasks"></div>
 
-<button class="reset" id="resetButton"></button>
+<div class="section">
+    <h2 id="reminderHeading">Напоминания</h2>
+
+    <div class="reminder-row">
+        <div class="reminder-top">
+            <span class="reminder-title" id="morningTitle">
+                Утром — взять ланч-бокс
+            </span>
+            <input class="reminder-switch" id="morningEnabled" type="checkbox">
+        </div>
+        <div class="reminder-controls">
+            <label for="morningTime" id="morningTimeLabel">Время</label>
+            <input id="morningTime" type="time" value="07:30">
+        </div>
+    </div>
+
+    <div class="reminder-row">
+        <div class="reminder-top">
+            <span class="reminder-title" id="eveningTitle">
+                Вечером — подготовить ланч-бокс
+            </span>
+            <input class="reminder-switch" id="eveningEnabled" type="checkbox">
+        </div>
+        <div class="reminder-controls">
+            <label for="eveningTime" id="eveningTimeLabel">Время</label>
+            <input id="eveningTime" type="time" value="20:00">
+        </div>
+    </div>
+
+    <div class="reminder-row">
+        <div class="reminder-title" id="daysHeading">
+            Дни недели (общие для обоих напоминаний)
+        </div>
+        <div class="days" id="days"></div>
+        <p class="small-note" id="notificationNote">
+            Настройки напоминаний.
+        </p>
+        <div class="save-status" id="saveStatus"></div>
+    </div>
+</div>
+    <button class="reset" id="resetButton"></button>
 
 <footer>Lunchbox Fix</footer>
 
@@ -203,6 +315,14 @@ const data = {
         subtitle: "Твой ежедневный помощник",
         progress: "Ежедневный прогресс",
         reset: "Сбросить отметки",
+            reminders: "Напоминания",
+    morning: "Утром — взять ланч-бокс",
+    evening: "Вечером — подготовить ланч-бокс",
+    time: "Время",
+    days: "Дни недели (общие для обоих напоминаний)",
+    notificationNote: "Настройки напоминаний сохраняются на этом устройстве.",
+    saved: "Настройки сохранены",
+    week: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"],
         sections: [
             {
                 title: "Приготовить",
@@ -240,6 +360,14 @@ const data = {
         subtitle: "Your daily assistant",
         progress: "Daily progress",
         reset: "Reset checklist",
+        reminders: "Reminders",
+morning: "Morning — take your lunchbox",
+evening: "Evening — prepare your lunchbox",
+time: "Time",
+days: "Days of the week (shared by both reminders)",
+notificationNote: "Reminder settings are saved on this device.",
+saved: "Settings saved",
+week: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
         sections: [
             {
                 title: "Prepare",
@@ -405,7 +533,106 @@ document.getElementById("resetButton").addEventListener("click", () => {
     render();
 });
 
-render();
+const reminderDefaults = {
+    morningEnabled: false,
+    morningTime: "07:30",
+    eveningEnabled: false,
+    eveningTime: "20:00",
+    days: [1, 2, 3, 4, 5]
+};
+
+let reminderSettings = {
+    ...reminderDefaults,
+    ...JSON.parse(localStorage.getItem("lbf_reminders") || "{}")
+};
+
+function saveReminders() {
+    reminderSettings.morningEnabled =
+        document.getElementById("morningEnabled").checked;
+
+    reminderSettings.morningTime =
+        document.getElementById("morningTime").value;
+
+    reminderSettings.eveningEnabled =
+        document.getElementById("eveningEnabled").checked;
+
+    reminderSettings.eveningTime =
+        document.getElementById("eveningTime").value;
+
+    reminderSettings.days = [
+        ...document.querySelectorAll("#days input:checked")
+    ].map(input => Number(input.value));
+
+    localStorage.setItem(
+        "lbf_reminders",
+        JSON.stringify(reminderSettings)
+    );
+
+    document.getElementById("saveStatus").textContent =
+        data[language].saved;
+}
+
+function renderReminderSettings() {
+    const t = data[language];
+
+    document.getElementById("reminderHeading").textContent = t.reminders;
+    document.getElementById("morningTitle").textContent = t.morning;
+    document.getElementById("eveningTitle").textContent = t.evening;
+    document.getElementById("morningTimeLabel").textContent = t.time;
+    document.getElementById("eveningTimeLabel").textContent = t.time;
+    document.getElementById("daysHeading").textContent = t.days;
+    document.getElementById("notificationNote").textContent =
+        t.notificationNote;
+
+    document.getElementById("morningEnabled").checked =
+        reminderSettings.morningEnabled;
+
+    document.getElementById("eveningEnabled").checked =
+        reminderSettings.eveningEnabled;
+
+    document.getElementById("morningTime").value =
+        reminderSettings.morningTime;
+
+    document.getElementById("eveningTime").value =
+        reminderSettings.eveningTime;
+
+    const days = document.getElementById("days");
+    days.innerHTML = "";
+
+    t.week.forEach((name, i) => {
+        const label = document.createElement("label");
+        label.className = "day";
+
+        const input = document.createElement("input");
+        input.type = "checkbox";
+        input.value = String(i + 1);
+        input.checked = reminderSettings.days.includes(i + 1);
+        input.addEventListener("change", saveReminders);
+
+        label.append(input, document.createTextNode(name));
+        days.appendChild(label);
+    });
+}
+
+[
+    "morningEnabled",
+    "morningTime",
+    "eveningEnabled",
+    "eveningTime"
+].forEach(id => {
+    document.getElementById(id).addEventListener(
+        "change",
+        saveReminders
+    );
+});
+
+document.getElementById("langButton").addEventListener(
+    "click",
+    renderReminderSettings
+);
+
+renderReminderSettings();
+    render();
 
 </script>
 
