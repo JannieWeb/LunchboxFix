@@ -15,23 +15,28 @@ function json(data, status = 200) {
   });
 }
 
+function validTime(value) {
+  return typeof value === "string" &&
+    /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+}
+
 function getLocalTime(timezone) {
+  const now = new Date();
+
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: timezone,
-    weekday: "short",
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
     hour: "2-digit",
     minute: "2-digit",
+    weekday: "short",
     hourCycle: "h23"
-  }).formatToParts(new Date());
+  }).formatToParts(now);
 
-  const p = Object.fromEntries(
-    parts.map(item => [item.type, item.value])
-  );
+  const get = name => parts.find(p => p.type === name)?.value;
 
-  const weekdays = {
+  const weekdayMap = {
     Mon: 1,
     Tue: 2,
     Wed: 3,
@@ -42,13 +47,13 @@ function getLocalTime(timezone) {
   };
 
   return {
-    date: `${p.year}-${p.month}-${p.day}`,
-    time: `${p.hour}:${p.minute}`,
-    day: weekdays[p.weekday]
+    date: `${get("year")}-${get("month")}-${get("day")}`,
+    time: `${get("hour")}:${get("minute")}`,
+    day: weekdayMap[get("weekday")]
   };
 }
 
-async function sendPush(env, subscription, body) {
+async function sendPush(subscription, env, title, body) {
   const vapid = {
     subject: env.VAPID_SUBJECT,
     publicKey: env.VAPID_PUBLIC_KEY,
@@ -57,14 +62,111 @@ async function sendPush(env, subscription, body) {
 
   const payload = await buildPushPayload({
     data: {
-      title: "Lunchbox Fix",
+      title,
       body,
       url: APP_URL
     },
-    options: { ttl: 3600 }
+    options: {
+      ttl: 300
+    }
   }, subscription, vapid);
 
-  return fetch(subscription.endpoint, payload);
+  return await fetch(subscription.endpoint, payload);
+}
+
+async function sendScheduledReminders(env) {
+  const rows = await env.DB.prepare(`
+    SELECT
+      r.endpoint,
+      r.morning_enabled,
+      r.morning_time,
+      r.evening_enabled,
+      r.evening_time,
+      r.days,
+      r.timezone,
+      r.last_morning_sent,
+      r.last_evening_sent,
+      p.subscription_json
+    FROM reminder_preferences r
+    INNER JOIN push_subscriptions p
+      ON p.endpoint = r.endpoint
+  `).all();
+
+  for (const row of rows.results) {
+    try {
+      const timezone = row.timezone || "Europe/Nicosia";
+      const local = getLocalTime(timezone);
+      const days = JSON.parse(row.days || "[]");
+
+      if (!days.includes(local.day)) {
+        continue;
+      }
+
+      let reminderType = null;
+      let title = "";
+      let body = "";
+
+      if (
+        row.morning_enabled === 1 &&
+        row.morning_time === local.time &&
+        row.last_morning_sent !== local.date
+      ) {
+        reminderType = "morning";
+        title = "Lunchbox Fix";
+        body = "Не забудь взять ланч-бокс с собой!";
+      }
+
+      if (
+        row.evening_enabled === 1 &&
+        row.evening_time === local.time &&
+        row.last_evening_sent !== local.date
+      ) {
+        reminderType = "evening";
+        title = "Lunchbox Fix";
+        body = "Пора подготовить ланч-бокс на завтра!";
+      }
+
+      if (!reminderType) {
+        continue;
+      }
+
+      const subscription = JSON.parse(row.subscription_json);
+
+      const response = await sendPush(
+        subscription,
+        env,
+        title,
+        body
+      );
+
+      if (response.status === 404 || response.status === 410) {
+        await env.DB.prepare(
+          "DELETE FROM push_subscriptions WHERE endpoint = ?"
+        ).bind(row.endpoint).run();
+
+        await env.DB.prepare(
+          "DELETE FROM reminder_preferences WHERE endpoint = ?"
+        ).bind(row.endpoint).run();
+
+        continue;
+      }
+
+      if (response.ok) {
+        const column = reminderType === "morning"
+          ? "last_morning_sent"
+          : "last_evening_sent";
+
+        await env.DB.prepare(`
+          UPDATE reminder_preferences
+          SET ${column} = ?
+          WHERE endpoint = ?
+        `).bind(local.date, row.endpoint).run();
+      }
+
+    } catch (error) {
+      console.error("Reminder error:", error.message);
+    }
+  }
 }
 
 export default {
@@ -94,12 +196,7 @@ export default {
       ) {
         const sub = await request.json();
 
-        if (
-          !sub.endpoint ||
-          !sub.endpoint.startsWith("https://") ||
-          !sub.keys?.p256dh ||
-          !sub.keys?.auth
-        ) {
+        if (!sub.endpoint || !sub.keys?.p256dh || !sub.keys?.auth) {
           return json({ error: "Invalid subscription" }, 400);
         }
 
@@ -108,8 +205,7 @@ export default {
           (id, endpoint, subscription_json)
           VALUES (?, ?, ?)
           ON CONFLICT(endpoint)
-          DO UPDATE SET
-            subscription_json = excluded.subscription_json
+          DO UPDATE SET subscription_json = excluded.subscription_json
         `).bind(
           crypto.randomUUID(),
           sub.endpoint,
@@ -123,43 +219,38 @@ export default {
         url.pathname === "/settings" &&
         request.method === "POST"
       ) {
-        const s = await request.json();
+        const settings = await request.json();
 
-        const validTime = value =>
-          typeof value === "string" &&
-          /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
+        if (!settings.endpoint) {
+          return json({ error: "Missing endpoint" }, 400);
+        }
 
         if (
-          !s.endpoint ||
-          !validTime(s.morningTime) ||
-          !validTime(s.eveningTime) ||
-          !Array.isArray(s.days) ||
-          s.days.some(
-            d => !Number.isInteger(d) || d < 1 || d > 7
+          !validTime(settings.morningTime) ||
+          !validTime(settings.eveningTime)
+        ) {
+          return json({ error: "Invalid reminder time" }, 400);
+        }
+
+        const days = settings.days;
+
+        if (
+          !Array.isArray(days) ||
+          days.some(day =>
+            !Number.isInteger(day) || day < 1 || day > 7
           )
         ) {
-          return json({ error: "Invalid settings" }, 400);
+          return json({ error: "Invalid days" }, 400);
         }
 
-        const timezone = s.timezone || "Europe/Nicosia";
+        const timezone = settings.timezone || "Europe/Nicosia";
 
         try {
-          new Intl.DateTimeFormat("en-GB", {
+          new Intl.DateTimeFormat("en-US", {
             timeZone: timezone
-          });
+          }).format(new Date());
         } catch {
           return json({ error: "Invalid timezone" }, 400);
-        }
-
-        const subscription = await env.DB.prepare(
-          "SELECT endpoint FROM push_subscriptions WHERE endpoint = ?"
-        ).bind(s.endpoint).first();
-
-        if (!subscription) {
-          return json(
-            { error: "Subscription not found" },
-            404
-          );
         }
 
         await env.DB.prepare(`
@@ -173,7 +264,9 @@ export default {
             timezone
           )
           VALUES (?, ?, ?, ?, ?, ?, ?)
-          ON CONFLICT(endpoint) DO UPDATE SET
+
+          ON CONFLICT(endpoint)
+          DO UPDATE SET
             morning_enabled = excluded.morning_enabled,
             morning_time = excluded.morning_time,
             evening_enabled = excluded.evening_enabled,
@@ -181,12 +274,12 @@ export default {
             days = excluded.days,
             timezone = excluded.timezone
         `).bind(
-          s.endpoint,
-          s.morningEnabled ? 1 : 0,
-          s.morningTime,
-          s.eveningEnabled ? 1 : 0,
-          s.eveningTime,
-          JSON.stringify([...new Set(s.days)]),
+          settings.endpoint,
+          settings.morningEnabled ? 1 : 0,
+          settings.morningTime,
+          settings.eveningEnabled ? 1 : 0,
+          settings.eveningTime,
+          JSON.stringify(days),
           timezone
         ).run();
 
@@ -202,98 +295,6 @@ export default {
   },
 
   async scheduled(controller, env, ctx) {
-    const rows = await env.DB.prepare(`
-      SELECT
-        r.*,
-        p.subscription_json
-      FROM reminder_preferences r
-      JOIN push_subscriptions p
-        ON p.endpoint = r.endpoint
-    `).all();
-
-    for (const row of rows.results) {
-      try {
-        const local = getLocalTime(
-          row.timezone || "Europe/Nicosia"
-        );
-
-        const days = JSON.parse(row.days || "[]");
-
-        if (!days.includes(local.day)) {
-          continue;
-        }
-
-        const subscription = JSON.parse(
-          row.subscription_json
-        );
-
-        const reminders = [
-          {
-            type: "morning",
-            enabled: row.morning_enabled,
-            time: row.morning_time,
-            last: row.last_morning_sent,
-            body: "Пора взять ланч-бокс с собой!"
-          },
-          {
-            type: "evening",
-            enabled: row.evening_enabled,
-            time: row.evening_time,
-            last: row.last_evening_sent,
-            body: "Пора подготовить ланч-бокс на завтра!"
-          }
-        ];
-
-        for (const reminder of reminders) {
-          if (
-            !reminder.enabled ||
-            reminder.time !== local.time ||
-            reminder.last === local.date
-          ) {
-            continue;
-          }
-
-          const result = await sendPush(
-            env,
-            subscription,
-            reminder.body
-          );
-
-          if (
-            result.status === 404 ||
-            result.status === 410
-          ) {
-            await env.DB.prepare(
-              "DELETE FROM push_subscriptions WHERE endpoint = ?"
-            ).bind(row.endpoint).run();
-
-            await env.DB.prepare(
-              "DELETE FROM reminder_preferences WHERE endpoint = ?"
-            ).bind(row.endpoint).run();
-
-            break;
-          }
-
-          if (result.ok) {
-            const column =
-              reminder.type === "morning"
-                ? "last_morning_sent"
-                : "last_evening_sent";
-
-            await env.DB.prepare(`
-              UPDATE reminder_preferences
-              SET ${column} = ?
-              WHERE endpoint = ?
-            `).bind(
-              local.date,
-              row.endpoint
-            ).run();
-          }
-        }
-
-      } catch (error) {
-        console.error("Reminder error:", error);
-      }
-    }
+    ctx.waitUntil(sendScheduledReminders(env));
   }
 };
