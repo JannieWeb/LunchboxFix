@@ -1,0 +1,6 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "bitter-lab-588e",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-13"
+}
