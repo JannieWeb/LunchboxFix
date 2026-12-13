@@ -649,14 +649,22 @@ function urlBase64ToUint8Array(base64String) {
     );
 }
 
+const VAPID_PUBLIC_KEY = "BHvWuKTesbn1vvajFrhlo1RvBr0ZDA8CimBAh2fgu0Gpd3FBoxjxPctmQZGeLhSjg7FB6NsFkQ6v_gdhQlMhCt8";
+
+const PUSH_SERVER = "https://bitter-lab-588e.h2f4hhsrh2.workers.dev";
+
+function urlBase64ToUint8Array(base64String) {
+    const padding = "=".repeat((4 - base64String.length % 4) % 4);
+    const base64 = (base64String + padding)
+        .replace(/-/g, "+")
+        .replace(/_/g, "/");
+
+    return Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+}
+
 document.getElementById("notificationPermission")
 .addEventListener("click", async () => {
     try {
-        if (!("serviceWorker" in navigator) ||
-            !("PushManager" in window)) {
-            throw new Error("Push не поддерживается");
-        }
-
         const permission = await Notification.requestPermission();
 
         if (permission !== "granted") {
@@ -665,15 +673,29 @@ document.getElementById("notificationPermission")
 
         const registration = await navigator.serviceWorker.ready;
 
-        let subscription =
-            await registration.pushManager.getSubscription();
+        let subscription = await registration.pushManager.getSubscription();
 
         if (!subscription) {
             subscription = await registration.pushManager.subscribe({
                 userVisibleOnly: true,
-                applicationServerKey:
-                    urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+                applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
             });
+        }
+
+        const result = await fetch(PUSH_SERVER + "/subscribe", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(subscription)
+        });
+
+        if (!result.ok) throw new Error("Ошибка регистрации на сервере");
+
+        alert("Устройство зарегистрировано для уведомлений!");
+
+    } catch (error) {
+        alert("Ошибка: " + error.message);
+    }
+});
         }
 
         const result = await fetch(PUSH_SERVER + "/subscribe", {
