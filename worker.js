@@ -1,6 +1,6 @@
 import { buildPushPayload } from "@block65/webcrypto-web-push";
 import { buildPushPayload } from "@block65/webcrypto-web-push";
-
+ 
 const APP_ORIGIN = "https://jannieweb.github.io";
 const APP_URL = "https://jannieweb.github.io/LunchboxFix/";
 
