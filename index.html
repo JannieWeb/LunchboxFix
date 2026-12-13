@@ -633,6 +633,10 @@ document.getElementById("langButton").addEventListener(
 
 renderReminderSettings();
     render();
+    if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js')
+        .catch(error => console.error('Service Worker:', error));
+}
 
 </script>
 
