@@ -633,7 +633,20 @@ document.getElementById("langButton").addEventListener(
     "click",
     renderReminderSettings
 );
+document.getElementById('notificationPermission').addEventListener('click', async () => {
+    if (!('Notification' in window)) {
+        alert('Уведомления не поддерживаются');
+        return;
+    }
 
+    const permission = await Notification.requestPermission();
+
+    alert(
+        permission === 'granted'
+            ? 'Уведомления разрешены'
+            : 'Разрешение не получено'
+    );
+});
 renderReminderSettings();
     render();
     if ('serviceWorker' in navigator) {
