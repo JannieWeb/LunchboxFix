@@ -7,7 +7,6 @@
 <title>Lunchbox Fix</title>
 <link rel="icon" type="image/png" href="D11631A9-8449-4AFF-B8F4-3751F653C5B5.png">
 <link rel="apple-touch-icon" href="D11631A9-8449-4AFF-B8F4-3751F653C5B5.png">
-
 <style>
 *{box-sizing:border-box}
 body{margin:0;padding:24px 18px;background:#f5f5f0;color:#30352f;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
@@ -45,7 +44,6 @@ input[type=time]{font:inherit;border:1px solid #d5d9d0;border-radius:10px;paddin
 #notificationPermission{border:0;border-radius:11px;background:#779574;color:white;padding:11px 15px;font-size:14px}
 </style>
 </head>
-
 <body>
 <div class="container">
 
@@ -132,38 +130,25 @@ const data = {
     local:"Сохранено на устройстве. Разреши уведомления для синхронизации.",
     week:["Пн","Вт","Ср","Чт","Пт","Сб","Вс"],
     sections:[
-      {
-        title:"Приготовить",
-        tasks:["Еда готова"]
-      },
-      {
-        title:"Собрать",
-        tasks:[
-          "Еда на месте",
-          "Приборы на месте",
-          "Салфетки на месте",
-          "Напиток на месте",
-          "Бутылка с водой на месте"
-        ]
-      },
-      {
-        title:"Взять с собой",
-        tasks:[
-          "Ланч-бокс с собой",
-          "Вода с собой"
-        ]
-      },
-      {
-        title:"Подготовить",
-        tasks:[
-          "Ланч-бокс вымыт",
-          "Приборы вымыты",
-          "Бутылка вымыта"
-        ]
-      }
+      {title:"Приготовить",tasks:["Еда готова"]},
+      {title:"Собрать",tasks:[
+        "Еда на месте",
+        "Приборы на месте",
+        "Салфетки на месте",
+        "Напиток на месте",
+        "Бутылка с водой на месте"
+      ]},
+      {title:"Взять с собой",tasks:[
+        "Ланч-бокс с собой",
+        "Вода с собой"
+      ]},
+      {title:"Подготовить",tasks:[
+        "Ланч-бокс вымыт",
+        "Приборы вымыты",
+        "Бутылка вымыта"
+      ]}
     ]
   },
-
   en: {
     subtitle:"Your daily assistant",
     progress:"Daily progress",
@@ -178,35 +163,23 @@ const data = {
     local:"Saved on this device. Enable notifications to sync.",
     week:["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],
     sections:[
-      {
-        title:"Prepare",
-        tasks:["Food is ready"]
-      },
-      {
-        title:"Pack",
-        tasks:[
-          "Food packed",
-          "Cutlery packed",
-          "Napkins packed",
-          "Drink packed",
-          "Water bottle packed"
-        ]
-      },
-      {
-        title:"Take with you",
-        tasks:[
-          "Lunchbox taken",
-          "Water taken"
-        ]
-      },
-      {
-        title:"Get ready for tomorrow",
-        tasks:[
-          "Lunchbox washed",
-          "Cutlery washed",
-          "Water bottle washed"
-        ]
-      }
+      {title:"Prepare",tasks:["Food is ready"]},
+      {title:"Pack",tasks:[
+        "Food packed",
+        "Cutlery packed",
+        "Napkins packed",
+        "Drink packed",
+        "Water bottle packed"
+      ]},
+      {title:"Take with you",tasks:[
+        "Lunchbox taken",
+        "Water taken"
+      ]},
+      {title:"Get ready for tomorrow",tasks:[
+        "Lunchbox washed",
+        "Cutlery washed",
+        "Water bottle washed"
+      ]}
     ]
   }
 };
@@ -249,7 +222,6 @@ let pushSubscription = null;
 function updateProgress() {
   const completed = Object.values(checks).filter(Boolean).length;
   const percent = Math.min(100,Math.round(completed/11*100));
-
   $("progressNumber").textContent = percent + "%";
   $("progressFill").style.width = percent + "%";
 }
@@ -257,7 +229,6 @@ function updateProgress() {
 function renderTasks() {
   const t = data[language];
   $("tasks").innerHTML = "";
-
   let index = 0;
 
   t.sections.forEach(section => {
@@ -270,7 +241,6 @@ function renderTasks() {
 
     section.tasks.forEach(task => {
       const id = "task_" + index++;
-
       const label = document.createElement("label");
       label.className = "task" + (checks[id] ? " done" : "");
 
@@ -327,7 +297,6 @@ function renderReminderSettings() {
 
 function render() {
   const t = data[language];
-
   $("subtitle").textContent = t.subtitle;
   $("progressLabel").textContent = t.progress;
   $("resetButton").textContent = t.reset;
@@ -350,7 +319,9 @@ function urlBase64ToUint8Array(value) {
 }
 
 async function syncSettings() {
-  if (!pushSubscription) return false;
+  if (!pushSubscription) {
+    throw new Error("Устройство ещё не зарегистрировано для уведомлений.");
+  }
 
   const payload = {
     endpoint:pushSubscription.endpoint,
@@ -368,8 +339,12 @@ async function syncSettings() {
     body:JSON.stringify(payload)
   });
 
-  if (!response.ok) {
-    throw new Error("Сервер не сохранил расписание (HTTP " + response.status + ")");
+  const result = await response.json().catch(() => ({}));
+
+  if (!response.ok || !result.success) {
+    throw new Error(
+      result.error || "Сервер не сохранил расписание (HTTP " + response.status + ")"
+    );
   }
 
   return true;
@@ -392,10 +367,8 @@ async function saveReminders() {
 
   try {
     const synced = await syncSettings();
-
     $("saveStatus").textContent =
       synced ? data[language].saved : data[language].local;
-
   } catch(error) {
     $("saveStatus").textContent = error.message;
   }
@@ -455,7 +428,6 @@ $("notificationPermission").addEventListener("click",async () => {
     }
 
     const registration = await navigator.serviceWorker.register("./sw.js");
-
     await navigator.serviceWorker.ready;
 
     pushSubscription = await registration.pushManager.getSubscription();
@@ -473,27 +445,27 @@ $("notificationPermission").addEventListener("click",async () => {
       body:JSON.stringify(pushSubscription)
     });
 
-    if (!response.ok) {
-      throw new Error("Сервер не зарегистрировал устройство (HTTP " + response.status + ")");
+    const subscribeResult = await response.json().catch(() => ({}));
+
+    if (!response.ok || !subscribeResult.success) {
+      throw new Error(
+        subscribeResult.error ||
+        "Сервер не зарегистрировал устройство (HTTP " + response.status + ")"
+      );
     }
 
-    const synced = await syncSettings();
+    await syncSettings();
 
-if (!synced) {
-  throw new Error("Настройки не отправлены на сервер");
-}
+    $("saveStatus").textContent = data[language].saved;
 
-$("saveStatus").textContent = data[language].saved;
+    alert("Устройство зарегистрировано. Расписание сохранено.");
 
-    const synced = await syncSettings();
+  } catch(error) {
+    $("saveStatus").textContent = error.message;
+    alert("Ошибка: " + error.message);
+  }
+});
 
-if (!synced) {
-  throw new Error("Подписка не готова. Настройки не отправлены.");
-}
-
-$("saveStatus").textContent = data[language].saved;
-
-alert("Устройство зарегистрировано. Расписание сохранено.");
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw.js")
     .catch(error => console.error("Service Worker:",error));
