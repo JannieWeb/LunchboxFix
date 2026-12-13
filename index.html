@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+
+<html lang="ru">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<meta name="theme-color" content="#f7f5ef">
+
+<title>Lunchbox Fix</title>
+
+<style>
+
+* { box-sizing: border-box; }
+
+body {
+
+  margin: 0;
+
+  padding: 24px 18px;
+
+  font-family: Arial, sans-serif;
+
+  background: #f7f5ef;
+
+  color: #30352e;
+
+}
+
+.app {
+
+  max-width: 430px;
+
+  margin: auto;
+
+}
+
+header {
+
+  display: flex;
+
+  justify-content: space-between;
+
+  align-items: center;
+
+}
+
+h1 {
+
+  font-size: 27px;
+
+  margin-bottom: 5px;
+
+}
+
+.subtitle {
+
+  color: #777;
+
+  font-size: 14px;
+
+}
+
+button {
+
+  cursor: pointer;
+
+  border: none;
+
+  border-radius: 12px;
+
+  padding: 10px 14px;
+
+}
+
+.lang {
+
+  background: #e8e5dc;
+
+}
+
+.progress {
+
+  background: white;
+
+  padding: 18px;
+
+  border-radius: 18px;
+
+  margin: 25px 0;
+
+}
+
+.bar {
+
+  height: 9px;
+
+  background: #e8e8e2;
+
+  border-radius: 10px;
+
+  overflow: hidden;
+
+  margin-top: 12px;
+
+}
+
+.fill {
+
+  height: 100%;
+
+  width: 0%;
+
+  background: #83a889;
+
+  transition: .3s;
+
+}
+
+section {
+
+  background: white;
+
+  border-radius: 18px;
+
+  padding: 18px;
+
+  margin-bottom: 14px;
+
+}
+
+h2 {
+
+  font-size: 17px;
+
+  margin: 0 0 14px;
+
+}
+
+label {
+
+  display: flex;
+
+  align-items: center;
+
+  gap: 12px;
+
+  padding: 11px 0;
+
+  border-bottom: 1px solid #eee;
+
+  font-size: 15px;
+
+}
+
+label:last-child {
+
+  border: none;
+
+}
+
+input {
+
+  width: 19px;
+
+  height: 19px;
+
+  accent-color: #83a889;
+
+}
+
+.reset {
+
+  background: #e8e5dc;
+
+  width: 100%;
+
+  margin-top: 8px;
+
+  padding: 14px;
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="app">
+
+<header>
+
+  <div>
+
+    <h1>Lunchbox Fix</h1>
+
+    <div class="subtitle" id="date"></div>
+
+  </div>
+
+  <button class="lang" onclick="toggleLanguage()">EN / RU</button>
+
+</header>
+
+<div class="progress">
+
+  <strong id="progressText">Готовность: 0%</strong>
+
+  <div class="bar"><div class="fill" id="fill"></div></div>
+
+</div>
+
+<div id="tasks"></div>
+
+<button class="reset" onclick="resetTasks()">Сбросить отметки</button>
+
+</div>
+
+<script>
+
+const translations = {
+
+  ru: {
+
+    date: "Сегодня",
+
+    progress: "Готовность",
+
+    groups: [
+
+      ["Приготовить", ["Обед приготовлен"]],
+
+      ["Собрать", ["Еда в контейнере", "Приборы на месте", "Салфетки взяты", "Вода или напиток взяты"]],
+
+      ["Взять с собой", ["Ланч-бокс взят"]],
+
+      ["Вернуться домой", ["Контейнер возвращён", "Контейнер вымыт", "Контейнер готов на завтра"]]
+
+    ],
+
+    reset: "Сбросить отметки"
+
+  },
+
+  en: {
+
+    date: "Today",
+
+    progress: "Progress",
+
+    groups: [
+
+      ["Prepare", ["Lunch prepared"]],
+
+      ["Pack", ["Food in container", "Cutlery packed", "Napkins packed", "Water or drink packed"]],
+
+      ["Take with you", ["Lunchbox taken"]],
+
+      ["Back home", ["Container returned", "Container washed", "Container ready for tomorrow"]]
+
+    ],
+
+    reset: "Reset checklist"
+
+  }
+
+};
+
+let language = "ru";
+
+let currentDay = new Date().toDateString();
+
+function checkDay() {
+
+  const savedDay = localStorage.getItem("day");
+
+  if (savedDay !== currentDay) {
+
+    localStorage.setItem("day", currentDay);
+
+    localStorage.removeItem("completed");
+
+  }
+
+}
+
+function render() {
+
+  checkDay();
+
+  const t = translations[language];
+
+  document.getElementById("date").textContent =
+
+    t.date + ": " + new Date().toLocaleDateString();
+
+  const completed = JSON.parse(
+
+    localStorage.getItem("completed") || "[]"
+
+  );
+
+  const container = document.getElementById("tasks");
+
+  container.innerHTML = "";
+
+  let index = 0;
+
+  t.groups.forEach(group => {
+
+    const section = document.createElement("section");
+
+    const title = document.createElement("h2");
+
+    title.textContent = group[0];
+
+    section.appendChild(title);
+
+    group[1].forEach(task => {
+
+      const label = document.createElement("label");
+
+      const checkbox = document.createElement("input");
+
+      checkbox.type = "checkbox";
+
+      checkbox.checked = completed.includes(index);
+
+      checkbox.addEventListener("change", () => {
+
+        let updated = JSON.parse(
+
+          localStorage.getItem("completed") || "[]"
+
+        );
+
+        if (checkbox.checked) updated.push(index);
+
+        else updated = updated.filter(x => x !== index);
+
+        localStorage.setItem("completed", JSON.stringify(updated));
+
+        render();
+
+      });
+
+      label.appendChild(checkbox);
+
+      label.appendChild(document.createTextNode(task));
+
+      section.appendChild(label);
+
+      index++;
+
+    });
+
+    container.appendChild(section);
+
+  });
+
+  const percent = Math.round(completed.length / index * 100);
+
+  document.getElementById("progressText").textContent =
+
+    t.progress + ": " + percent + "%";
+
+  document.getElementById("fill").style.width = percent + "%";
+
+  document.querySelector(".reset").textContent = t.reset;
+
+}
+
+function toggleLanguage() {
+
+  language = language === "ru" ? "en" : "ru";
+
+  render();
+
+}
+
+function resetTasks() {
+
+  localStorage.removeItem("completed");
+
+  render();
+
+}
+
+render();
+
+</script>
+
+</body>
+
+</html>
