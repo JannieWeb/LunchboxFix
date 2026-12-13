@@ -5,7 +5,7 @@ const APP_ORIGIN = "https://jannieweb.github.io";
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: {
+    headers: { 
       "Content-Type": "application/json",
       "Access-Control-Allow-Origin": APP_ORIGIN,
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
