@@ -15,7 +15,7 @@ function json(data, status = 200) {
   });
 }
 
-function getLocalTime(timezone) {
+function localTime(timezone) {
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: timezone,
     weekday: "short",
@@ -43,7 +43,7 @@ function getLocalTime(timezone) {
   };
 }
 
-async function sendPush(env, subscription, title, body) {
+async function sendPush(env, subscription, body) {
   const vapid = {
     subject: env.VAPID_SUBJECT,
     publicKey: env.VAPID_PUBLIC_KEY,
@@ -52,14 +52,14 @@ async function sendPush(env, subscription, title, body) {
 
   const payload = await buildPushPayload({
     data: {
-      title,
+      title: "Lunchbox Fix",
       body,
       url: APP_URL
     },
     options: { ttl: 3600 }
   }, subscription, vapid);
 
-  return await fetch(subscription.endpoint, payload);
+  return fetch(subscription.endpoint, payload);
 }
 
 export default {
@@ -89,6 +89,7 @@ export default {
         const sub = await request.json();
 
         if (!sub.endpoint ||
+            !sub.endpoint.startsWith("https://") ||
             !sub.keys?.p256dh ||
             !sub.keys?.auth) {
           return json({ error: "Invalid subscription" }, 400);
@@ -118,7 +119,8 @@ export default {
           !s.endpoint ||
           !/^\d{2}:\d{2}$/.test(s.morningTime) ||
           !/^\d{2}:\d{2}$/.test(s.eveningTime) ||
-          !Array.isArray(s.days)
+          !Array.isArray(s.days) ||
+          s.days.some(d => !Number.isInteger(d) || d < 1 || d > 7)
         ) {
           return json({ error: "Invalid settings" }, 400);
         }
@@ -165,23 +167,22 @@ export default {
       return json({ error: "Not found" }, 404);
 
     } catch (error) {
-      return json({ error: error.message }, 500);
+      console.error(error);
+      return json({ error: "Server error" }, 500);
     }
   },
 
   async scheduled(controller, env, ctx) {
     const rows = await env.DB.prepare(`
-      SELECT
-        r.*,
-        p.subscription_json
+      SELECT r.*, p.subscription_json
       FROM reminder_preferences r
       JOIN push_subscriptions p
-        ON p.endpoint = r.endpoint
+      ON p.endpoint = r.endpoint
     `).all();
 
     for (const row of rows.results) {
       try {
-        const local = getLocalTime(
+        const local = localTime(
           row.timezone || "Europe/Nicosia"
         );
 
@@ -218,7 +219,6 @@ export default {
           const result = await sendPush(
             env,
             subscription,
-            "Lunchbox Fix",
             reminder.body
           );
 
@@ -247,7 +247,7 @@ export default {
           }
         }
       } catch (error) {
-        console.error("Reminder error:", error.message);
+        console.error("Reminder error:", error);
       }
     }
   }
