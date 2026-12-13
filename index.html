@@ -5,45 +5,130 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#f5f5f0">
 <title>Lunchbox Fix</title>
-<link rel="icon" type="image/png" href="D11631A9-8449-4AFF-B8F4-3751F653C5B5.png">
-<link rel="apple-touch-icon" href="D11631A9-8449-4AFF-B8F4-3751F653C5B5.png">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.png">
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;padding:24px 18px;background:#f5f5f0;color:#30352f;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+body{
+  margin:0;padding:24px 18px;
+  background:#f5f5f0;color:#30352f;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif
+}
 .container{max-width:480px;margin:auto}
-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}
+header{
+  display:flex;justify-content:space-between;
+  align-items:center;margin-bottom:28px
+}
 h1{font-size:29px;margin:0;letter-spacing:-1px}
 .subtitle{color:#858b80;margin-top:6px;font-size:14px}
 button{cursor:pointer}
-.lang{border:1px solid #d5d9d0;background:white;padding:9px 13px;border-radius:12px;font-weight:600;color:#465b46}
-.progress-card,.section{background:#fff;border-radius:18px;padding:20px;margin-bottom:15px}
-.progress-info{display:flex;justify-content:space-between;font-size:14px;margin-bottom:12px}
+.lang{
+  border:1px solid #d5d9d0;background:white;
+  padding:9px 13px;border-radius:12px;
+  font-weight:600;color:#465b46
+}
+.progress-card,.section{
+  background:#fff;border-radius:18px;
+  padding:20px;margin-bottom:15px
+}
+.progress-info{
+  display:flex;justify-content:space-between;
+  font-size:14px;margin-bottom:12px
+}
 .progress-number{font-weight:700;color:#557653}
-.progress-track{height:9px;background:#e9ece5;border-radius:20px;overflow:hidden}
-.progress-fill{height:100%;width:0;background:#779574;border-radius:20px;transition:width .2s}
+.progress-track{
+  height:9px;background:#e9ece5;
+  border-radius:20px;overflow:hidden
+}
+.progress-fill{
+  height:100%;width:0;background:#779574;
+  border-radius:20px;transition:width .2s
+}
 .section h2{font-size:17px;margin:0 0 14px}
-.task{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #f0f1ed;font-size:15px;cursor:pointer}
-.task input{appearance:none;width:22px;height:22px;min-width:22px;border:2px solid #cbd2c6;border-radius:7px;margin:0;cursor:pointer}
-.task input:checked{background:#779574;border-color:#779574}
-.task input:checked:after{content:"✓";display:block;color:white;font-size:15px;text-align:center;line-height:18px}
-.task.done span{color:#9da49a;text-decoration:line-through}
-.reset{display:block;margin:25px auto 10px;padding:12px 20px;border:0;background:transparent;color:#858b80;font-size:14px}
-footer{text-align:center;color:#a0a59c;font-size:12px;margin-top:25px}
-.reminder-row{padding:13px 0;border-top:1px solid #f0f1ed}
-.reminder-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.task{
+  display:flex;align-items:center;gap:12px;
+  padding:12px 0;border-top:1px solid #f0f1ed;
+  font-size:15px;cursor:pointer
+}
+.task input{
+  appearance:none;width:22px;height:22px;
+  min-width:22px;border:2px solid #cbd2c6;
+  border-radius:7px;margin:0;cursor:pointer
+}
+.task input:checked{
+  background:#779574;border-color:#779574
+}
+.task input:checked:after{
+  content:"✓";display:block;color:white;
+  font-size:15px;text-align:center;line-height:18px
+}
+.task.done span{
+  color:#9da49a;text-decoration:line-through
+}
+.reset{
+  display:block;margin:25px auto 10px;
+  padding:12px 20px;border:0;
+  background:transparent;color:#858b80;font-size:14px
+}
+footer{
+  text-align:center;color:#a0a59c;
+  font-size:12px;margin-top:25px
+}
+.reminder-row{
+  padding:13px 0;border-top:1px solid #f0f1ed
+}
+.reminder-top{
+  display:flex;align-items:center;
+  justify-content:space-between;gap:12px
+}
 .reminder-title{font-size:15px;font-weight:600}
-.reminder-controls{display:flex;align-items:center;gap:10px;margin-top:12px}
-input[type=time]{font:inherit;border:1px solid #d5d9d0;border-radius:10px;padding:8px;background:white;color:#30352f}
-.reminder-switch{width:42px;height:24px;accent-color:#779574}
-.days{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
-.day{display:flex;align-items:center;justify-content:center;min-width:39px;height:36px;border:1px solid #d5d9d0;border-radius:10px;background:white;color:#465b46;font-size:13px}
+.reminder-controls{
+  display:flex;align-items:center;
+  gap:10px;margin-top:12px
+}
+input[type=time]{
+  font:inherit;border:1px solid #d5d9d0;
+  border-radius:10px;padding:8px;
+  background:white;color:#30352f
+}
+.reminder-switch{
+  width:42px;height:24px;accent-color:#779574
+}
+.days{
+  display:flex;flex-wrap:wrap;
+  gap:7px;margin-top:10px
+}
+.day{
+  display:flex;align-items:center;
+  justify-content:center;min-width:39px;
+  height:36px;border:1px solid #d5d9d0;
+  border-radius:10px;background:white;
+  color:#465b46;font-size:13px;cursor:pointer
+}
 .day input{position:absolute;opacity:0}
-.day:has(input:checked){background:#779574;color:white;border-color:#779574}
-.small-note{font-size:12px;color:#858b80;line-height:1.45;margin-top:10px}
-.save-status{font-size:12px;color:#557653;min-height:17px;margin-top:8px}
-#notificationPermission{border:0;border-radius:11px;background:#779574;color:white;padding:11px 15px;font-size:14px}
+.day:has(input:checked){
+  background:#779574;color:white;border-color:#779574
+}
+.small-note{
+  font-size:12px;color:#858b80;
+  line-height:1.45;margin-top:10px
+}
+.save-status{
+  font-size:12px;color:#557653;
+  min-height:20px;margin-top:8px;
+  overflow-wrap:anywhere
+}
+#notificationPermission{
+  border:0;border-radius:11px;
+  background:#779574;color:white;
+  padding:12px 16px;font-size:14px;
+  width:100%
+}
+button:disabled{opacity:.6;cursor:wait}
 </style>
 </head>
+
 <body>
 <div class="container">
 
@@ -68,7 +153,7 @@ input[type=time]{font:inherit;border:1px solid #d5d9d0;border-radius:10px;paddin
 <div id="tasks"></div>
 
 <div class="section">
-  <h2 id="reminderHeading">Напоминания</h2>
+  <h2 id="reminderHeading"></h2>
 
   <div class="reminder-row">
     <div class="reminder-top">
@@ -76,7 +161,7 @@ input[type=time]{font:inherit;border:1px solid #d5d9d0;border-radius:10px;paddin
       <input class="reminder-switch" id="morningEnabled" type="checkbox">
     </div>
     <div class="reminder-controls">
-      <label for="morningTime" id="morningTimeLabel">Время</label>
+      <label for="morningTime" id="morningTimeLabel"></label>
       <input id="morningTime" type="time" value="07:30">
     </div>
   </div>
@@ -87,7 +172,7 @@ input[type=time]{font:inherit;border:1px solid #d5d9d0;border-radius:10px;paddin
       <input class="reminder-switch" id="eveningEnabled" type="checkbox">
     </div>
     <div class="reminder-controls">
-      <label for="eveningTime" id="eveningTimeLabel">Время</label>
+      <label for="eveningTime" id="eveningTimeLabel"></label>
       <input id="eveningTime" type="time" value="20:00">
     </div>
   </div>
@@ -99,24 +184,29 @@ input[type=time]{font:inherit;border:1px solid #d5d9d0;border-radius:10px;paddin
     <div class="save-status" id="saveStatus" aria-live="polite"></div>
   </div>
 
-  <button id="notificationPermission">Разрешить уведомления</button>
+  <button id="notificationPermission"></button>
 </div>
 
 <button class="reset" id="resetButton"></button>
 <footer>Lunchbox Fix</footer>
+
 </div>
 
 <script>
 "use strict";
 
-const VAPID_PUBLIC_KEY =
-"BHvWuKTesbn1vvajFrhlo1RvBr0ZDA8CimBAh2fgu0Gpd3FBoxjxPctmQZGeLhSjg7FB6NsFkQ6v_gdhQlMhCt8";
+/* SERVER */
 
 const PUSH_SERVER =
 "https://bitter-lab-588e.h2f4hhsrh2.workers.dev";
 
+const VAPID_PUBLIC_KEY =
+"BHvWuKTesbn1vvajFrhlo1RvBr0ZDA8CimBAh2fgu0Gpd3FBoxjxPctmQZGeLhSjg7FB6NsFkQ6v_gdhQlMhCt8";
+
+/* TRANSLATIONS */
+
 const data = {
-  ru: {
+  ru:{
     subtitle:"Твой ежедневный помощник",
     progress:"Ежедневный прогресс",
     reset:"Сбросить отметки",
@@ -125,10 +215,18 @@ const data = {
     evening:"Вечером — подготовить ланч-бокс",
     time:"Время",
     days:"Дни недели (общие для обоих напоминаний)",
-    note:"Выбери дни и время. Настройки сохраняются на сервере после регистрации устройства.",
-    saved:"Настройки сохранены на сервере",
-    local:"Сохранено на устройстве. Разреши уведомления для синхронизации.",
+    note:"Выбери дни и время. Изменения автоматически сохраняются на сервере.",
+    permission:"Разрешить уведомления",
+    saved:"Настройки успешно сохранены",
+    local:"Настройки сохранены на устройстве",
+    connecting:"Подключение к серверу...",
     week:["Пн","Вт","Ср","Чт","Пт","Сб","Вс"],
+    errors:{
+      permission:"Разрешение на уведомления не получено.",
+      unsupported:"Уведомления не поддерживаются этим браузером.",
+      server:"Не удалось связаться с сервером.",
+      subscription:"Не удалось зарегистрировать устройство."
+    },
     sections:[
       {title:"Приготовить",tasks:["Еда готова"]},
       {title:"Собрать",tasks:[
@@ -149,7 +247,8 @@ const data = {
       ]}
     ]
   },
-  en: {
+
+  en:{
     subtitle:"Your daily assistant",
     progress:"Daily progress",
     reset:"Reset checklist",
@@ -158,10 +257,18 @@ const data = {
     evening:"Evening — prepare your lunchbox",
     time:"Time",
     days:"Days of the week (shared by both reminders)",
-    note:"Choose days and times. Settings are saved to the server after device registration.",
-    saved:"Settings saved to server",
-    local:"Saved on this device. Enable notifications to sync.",
+    note:"Choose days and times. Changes are automatically saved to the server.",
+    permission:"Enable notifications",
+    saved:"Settings saved successfully",
+    local:"Settings saved on this device",
+    connecting:"Connecting to server...",
     week:["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],
+    errors:{
+      permission:"Notification permission was not granted.",
+      unsupported:"Notifications are not supported by this browser.",
+      server:"Could not connect to the server.",
+      subscription:"Could not register this device."
+    },
     sections:[
       {title:"Prepare",tasks:["Food is ready"]},
       {title:"Pack",tasks:[
@@ -175,7 +282,7 @@ const data = {
         "Lunchbox taken",
         "Water taken"
       ]},
-      {title:"Get ready for tomorrow",tasks:[
+      {title:"Prepare for tomorrow",tasks:[
         "Lunchbox washed",
         "Cutlery washed",
         "Water bottle washed"
@@ -184,25 +291,37 @@ const data = {
   }
 };
 
+/* STORAGE */
+
 const $ = id => document.getElementById(id);
 
-let language = localStorage.getItem("lbf_language") || "ru";
+function readStorage(key,fallback){
+  try{
+    const value = localStorage.getItem(key);
+    return value ? JSON.parse(value) : fallback;
+  }catch(error){
+    return fallback;
+  }
+}
 
-function today() {
+let language =
+localStorage.getItem("lbf_language") || "ru";
+
+if(!data[language]) language = "ru";
+
+function today(){
   const d = new Date();
-  return d.getFullYear() + "-" +
-    String(d.getMonth()+1).padStart(2,"0") + "-" +
+  return d.getFullYear()+"-"+
+    String(d.getMonth()+1).padStart(2,"0")+"-"+
     String(d.getDate()).padStart(2,"0");
 }
 
-if (localStorage.getItem("lbf_date") !== today()) {
+if(localStorage.getItem("lbf_date") !== today()){
   localStorage.removeItem("lbf_checks");
   localStorage.setItem("lbf_date",today());
 }
 
-let checks = JSON.parse(
-  localStorage.getItem("lbf_checks") || "{}"
-);
+let checks = readStorage("lbf_checks",{});
 
 const defaults = {
   morningEnabled:false,
@@ -214,24 +333,38 @@ const defaults = {
 
 let reminderSettings = {
   ...defaults,
-  ...JSON.parse(localStorage.getItem("lbf_reminders") || "{}")
+  ...readStorage("lbf_reminders",{})
 };
 
-let pushSubscription = null;
-
-function updateProgress() {
-  const completed = Object.values(checks).filter(Boolean).length;
-  const percent = Math.min(100,Math.round(completed/11*100));
-  $("progressNumber").textContent = percent + "%";
-  $("progressFill").style.width = percent + "%";
+if(!Array.isArray(reminderSettings.days)){
+  reminderSettings.days = defaults.days.slice();
 }
 
-function renderTasks() {
+let pushSubscription = null;
+let syncTimer = null;
+let syncRunning = false;
+let syncAgain = false;
+
+/* CHECKLIST */
+
+function updateProgress(){
+  const completed =
+    Object.values(checks).filter(Boolean).length;
+
+  const percent =
+    Math.min(100,Math.round(completed/11*100));
+
+  $("progressNumber").textContent = percent+"%";
+  $("progressFill").style.width = percent+"%";
+}
+
+function renderTasks(){
   const t = data[language];
   $("tasks").innerHTML = "";
+
   let index = 0;
 
-  t.sections.forEach(section => {
+  t.sections.forEach(section=>{
     const box = document.createElement("div");
     box.className = "section";
 
@@ -239,10 +372,12 @@ function renderTasks() {
     heading.textContent = section.title;
     box.appendChild(heading);
 
-    section.tasks.forEach(task => {
-      const id = "task_" + index++;
+    section.tasks.forEach(task=>{
+      const id = "task_"+index++;
+
       const label = document.createElement("label");
-      label.className = "task" + (checks[id] ? " done" : "");
+      label.className =
+        "task"+(checks[id] ? " done" : "");
 
       const checkbox = document.createElement("input");
       checkbox.type = "checkbox";
@@ -262,7 +397,9 @@ function renderTasks() {
   updateProgress();
 }
 
-function renderReminderSettings() {
+/* REMINDER SETTINGS */
+
+function renderReminderSettings(){
   const t = data[language];
 
   $("reminderHeading").textContent = t.reminders;
@@ -272,22 +409,32 @@ function renderReminderSettings() {
   $("eveningTimeLabel").textContent = t.time;
   $("daysHeading").textContent = t.days;
   $("notificationNote").textContent = t.note;
+  $("notificationPermission").textContent = t.permission;
 
-  $("morningEnabled").checked = Boolean(reminderSettings.morningEnabled);
-  $("eveningEnabled").checked = Boolean(reminderSettings.eveningEnabled);
-  $("morningTime").value = reminderSettings.morningTime;
-  $("eveningTime").value = reminderSettings.eveningTime;
+  $("morningEnabled").checked =
+    Boolean(reminderSettings.morningEnabled);
+
+  $("eveningEnabled").checked =
+    Boolean(reminderSettings.eveningEnabled);
+
+  $("morningTime").value =
+    reminderSettings.morningTime;
+
+  $("eveningTime").value =
+    reminderSettings.eveningTime;
 
   $("days").innerHTML = "";
 
-  t.week.forEach((name,i) => {
+  t.week.forEach((name,index)=>{
     const label = document.createElement("label");
     label.className = "day";
 
     const input = document.createElement("input");
     input.type = "checkbox";
-    input.value = String(i+1);
-    input.checked = reminderSettings.days.includes(i+1);
+    input.value = String(index+1);
+    input.checked =
+      reminderSettings.days.includes(index+1);
+
     input.addEventListener("change",saveReminders);
 
     label.append(input,document.createTextNode(name));
@@ -295,92 +442,206 @@ function renderReminderSettings() {
   });
 }
 
-function render() {
+function render(){
   const t = data[language];
+
+  document.documentElement.lang = language;
   $("subtitle").textContent = t.subtitle;
   $("progressLabel").textContent = t.progress;
   $("resetButton").textContent = t.reset;
-  $("langButton").textContent = language === "ru" ? "EN" : "RU";
+  $("langButton").textContent =
+    language === "ru" ? "EN" : "RU";
 
   renderTasks();
   renderReminderSettings();
 }
 
-function urlBase64ToUint8Array(value) {
+/* PUSH SUBSCRIPTION */
+
+function urlBase64ToUint8Array(value){
   const padding = "=".repeat((4-value.length%4)%4);
+
   const base64 = (value+padding)
     .replace(/-/g,"+")
     .replace(/_/g,"/");
 
   return Uint8Array.from(
     atob(base64),
-    c => c.charCodeAt(0)
+    c=>c.charCodeAt(0)
   );
 }
 
-async function syncSettings() {
-  if (!pushSubscription) {
-    throw new Error("Устройство ещё не зарегистрировано для уведомлений.");
+async function postJSON(path,payload){
+  let response;
+
+  try{
+    response = await fetch(PUSH_SERVER+path,{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify(payload)
+    });
+  }catch(error){
+    throw new Error(
+      data[language].errors.server+" "+error.message
+    );
+  }
+
+  const result = await response.json().catch(()=>({}));
+
+  if(!response.ok || result.success !== true){
+    throw new Error(
+      result.error ||
+      "Server error: HTTP "+response.status
+    );
+  }
+
+  return result;
+}
+
+async function getSubscription(){
+  if(!("serviceWorker" in navigator) ||
+     !("PushManager" in window)){
+    throw new Error(data[language].errors.unsupported);
+  }
+
+  const registration =
+    await navigator.serviceWorker.register("./sw.js");
+
+  await navigator.serviceWorker.ready;
+
+  let subscription =
+    await registration.pushManager.getSubscription();
+
+  if(!subscription){
+    if(!("Notification" in window)){
+      throw new Error(data[language].errors.unsupported);
+    }
+
+    if(Notification.permission !== "granted"){
+      throw new Error(data[language].errors.permission);
+    }
+
+    subscription =
+      await registration.pushManager.subscribe({
+        userVisibleOnly:true,
+        applicationServerKey:
+          urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+      });
+  }
+
+  pushSubscription = subscription;
+
+  return subscription;
+}
+
+/* SERVER SYNCHRONIZATION */
+
+async function syncSettings(){
+  if(!pushSubscription){
+    throw new Error(
+      "Устройство ещё не зарегистрировано."
+    );
   }
 
   const payload = {
     endpoint:pushSubscription.endpoint,
-    morningEnabled:reminderSettings.morningEnabled,
-    morningTime:reminderSettings.morningTime,
-    eveningEnabled:reminderSettings.eveningEnabled,
-    eveningTime:reminderSettings.eveningTime,
+
+    morningEnabled:
+      Boolean(reminderSettings.morningEnabled),
+
+    morningTime:
+      reminderSettings.morningTime,
+
+    eveningEnabled:
+      Boolean(reminderSettings.eveningEnabled),
+
+    eveningTime:
+      reminderSettings.eveningTime,
+
     days:reminderSettings.days,
-    timezone:Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Nicosia"
+
+    timezone:
+      Intl.DateTimeFormat().resolvedOptions().timeZone ||
+      "Europe/Nicosia"
   };
 
-  const response = await fetch(PUSH_SERVER + "/settings",{
-    method:"POST",
-    headers:{"Content-Type":"application/json"},
-    body:JSON.stringify(payload)
-  });
+  await postJSON("/settings",payload);
 
-  const result = await response.json().catch(() => ({}));
-
-  if (!response.ok || !result.success) {
-    throw new Error(
-      result.error || "Сервер не сохранил расписание (HTTP " + response.status + ")"
-    );
-  }
+  $("saveStatus").textContent =
+    data[language].saved;
 
   return true;
 }
 
-async function saveReminders() {
-  reminderSettings.morningEnabled = $("morningEnabled").checked;
-  reminderSettings.morningTime = $("morningTime").value;
-  reminderSettings.eveningEnabled = $("eveningEnabled").checked;
-  reminderSettings.eveningTime = $("eveningTime").value;
+async function registerDevice(){
+  const subscription = await getSubscription();
+
+  await postJSON("/subscribe",subscription.toJSON());
+
+  await syncSettings();
+
+  return true;
+}
+
+/* SAVE SETTINGS */
+
+function collectSettings(){
+  reminderSettings.morningEnabled =
+    $("morningEnabled").checked;
+
+  reminderSettings.morningTime =
+    $("morningTime").value;
+
+  reminderSettings.eveningEnabled =
+    $("eveningEnabled").checked;
+
+  reminderSettings.eveningTime =
+    $("eveningTime").value;
 
   reminderSettings.days = [
     ...document.querySelectorAll("#days input:checked")
-  ].map(input => Number(input.value));
+  ].map(input=>Number(input.value));
 
   localStorage.setItem(
     "lbf_reminders",
     JSON.stringify(reminderSettings)
   );
-
-  try {
-    const synced = await syncSettings();
-    $("saveStatus").textContent =
-      synced ? data[language].saved : data[language].local;
-  } catch(error) {
-    $("saveStatus").textContent = error.message;
-  }
 }
 
-$("tasks").addEventListener("change",event => {
-  if (event.target.type !== "checkbox") return;
+async function saveReminders(){
+  collectSettings();
+
+  $("saveStatus").textContent =
+    data[language].local;
+
+  if(!pushSubscription){
+    return;
+  }
+
+  clearTimeout(syncTimer);
+
+  syncTimer = setTimeout(async()=>{
+    try{
+      await registerDevice();
+    }catch(error){
+      $("saveStatus").textContent = error.message;
+    }
+  },400);
+}
+
+/* EVENT HANDLERS */
+
+$("tasks").addEventListener("change",event=>{
+  if(event.target.type !== "checkbox") return;
 
   const id = event.target.dataset.id;
+
   checks[id] = event.target.checked;
 
-  localStorage.setItem("lbf_checks",JSON.stringify(checks));
+  localStorage.setItem(
+    "lbf_checks",
+    JSON.stringify(checks)
+  );
 
   event.target.parentElement.classList.toggle(
     "done",
@@ -390,15 +651,22 @@ $("tasks").addEventListener("change",event => {
   updateProgress();
 });
 
-$("langButton").addEventListener("click",() => {
+$("langButton").addEventListener("click",()=>{
   language = language === "ru" ? "en" : "ru";
+
   localStorage.setItem("lbf_language",language);
+
   render();
 });
 
-$("resetButton").addEventListener("click",() => {
+$("resetButton").addEventListener("click",()=>{
   checks = {};
-  localStorage.setItem("lbf_checks","{}");
+
+  localStorage.setItem(
+    "lbf_checks",
+    JSON.stringify(checks)
+  );
+
   renderTasks();
 });
 
@@ -407,71 +675,96 @@ $("resetButton").addEventListener("click",() => {
   "morningTime",
   "eveningEnabled",
   "eveningTime"
-].forEach(id => {
+].forEach(id=>{
   $(id).addEventListener("change",saveReminders);
 });
 
-$("notificationPermission").addEventListener("click",async () => {
-  try {
-    if (
-      !("serviceWorker" in navigator) ||
-      !("PushManager" in window) ||
-      !("Notification" in window)
-    ) {
-      throw new Error("Push-уведомления не поддерживаются этим браузером");
+/* NOTIFICATION PERMISSION BUTTON */
+
+$("notificationPermission").addEventListener(
+  "click",
+  async()=>{
+    const button = $("notificationPermission");
+
+    button.disabled = true;
+
+    try{
+      if(!("Notification" in window)){
+        throw new Error(
+          data[language].errors.unsupported
+        );
+      }
+
+      const permission =
+        await Notification.requestPermission();
+
+      if(permission !== "granted"){
+        throw new Error(
+          data[language].errors.permission
+        );
+      }
+
+      $("saveStatus").textContent =
+        data[language].connecting;
+
+      await registerDevice();
+
+      alert(
+        language === "ru"
+        ? "Устройство зарегистрировано. Настройки сохранены на сервере."
+        : "Device registered. Settings saved to the server."
+      );
+
+    }catch(error){
+      $("saveStatus").textContent = error.message;
+      alert(error.message);
+
+    }finally{
+      button.disabled = false;
     }
+  }
+);
 
-    const permission = await Notification.requestPermission();
+/* RESTORE EXISTING SUBSCRIPTION */
 
-    if (permission !== "granted") {
-      throw new Error("Разрешение на уведомления не получено");
-    }
+async function restoreSubscription(){
+  if(!("serviceWorker" in navigator) ||
+     !("Notification" in window) ||
+     Notification.permission !== "granted"){
+    return;
+  }
 
-    const registration = await navigator.serviceWorker.register("./sw.js");
+  try{
+    const registration =
+      await navigator.serviceWorker.register("./sw.js");
+
     await navigator.serviceWorker.ready;
 
-    pushSubscription = await registration.pushManager.getSubscription();
+    pushSubscription =
+      await registration.pushManager.getSubscription();
 
-    if (!pushSubscription) {
-      pushSubscription = await registration.pushManager.subscribe({
-        userVisibleOnly:true,
-        applicationServerKey:urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
-      });
+    if(pushSubscription){
+      await registerDevice();
     }
 
-    const response = await fetch(PUSH_SERVER + "/subscribe",{
-      method:"POST",
-      headers:{"Content-Type":"application/json"},
-      body:JSON.stringify(pushSubscription)
-    });
-
-    const subscribeResult = await response.json().catch(() => ({}));
-
-    if (!response.ok || !subscribeResult.success) {
-      throw new Error(
-        subscribeResult.error ||
-        "Сервер не зарегистрировал устройство (HTTP " + response.status + ")"
-      );
-    }
-
-    await syncSettings();
-
-    $("saveStatus").textContent = data[language].saved;
-
-    alert("Устройство зарегистрировано. Расписание сохранено.");
-
-  } catch(error) {
+  }catch(error){
     $("saveStatus").textContent = error.message;
-    alert("Ошибка: " + error.message);
   }
-});
-
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("./sw.js")
-    .catch(error => console.error("Service Worker:",error));
 }
 
+/* START */
+
 render();
+
+if("serviceWorker" in navigator){
+  navigator.serviceWorker.register("./sw.js")
+    .catch(error=>{
+      console.error("Service Worker error:",error);
+    });
+}
+
+restoreSubscription();
+
 </script>
 </body>
 </html>
