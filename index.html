@@ -1,399 +1,408 @@
 <!DOCTYPE html>
-
 <html lang="ru">
-
 <head>
-
 <meta charset="UTF-8">
-
-<meta name="viewport" content="width=device-width, initial-scale=1">
-
-<meta name="theme-color" content="#f7f5ef">
-
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f5f5f0">
 <title>Lunchbox Fix</title>
 
 <style>
-
-* { box-sizing: border-box; }
-
-body {
-
-  margin: 0;
-
-  padding: 24px 18px;
-
-  font-family: Arial, sans-serif;
-
-  background: #f7f5ef;
-
-  color: #30352e;
-
+* {
+    box-sizing: border-box;
 }
 
-.app {
+body {
+    margin: 0;
+    padding: 24px 18px;
+    background: #f5f5f0;
+    color: #30352f;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
 
-  max-width: 430px;
-
-  margin: auto;
-
+.container {
+    max-width: 480px;
+    margin: auto;
 }
 
 header {
-
-  display: flex;
-
-  justify-content: space-between;
-
-  align-items: center;
-
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 28px;
 }
 
 h1 {
-
-  font-size: 27px;
-
-  margin-bottom: 5px;
-
+    font-size: 29px;
+    margin: 0;
+    letter-spacing: -1px;
 }
 
 .subtitle {
-
-  color: #777;
-
-  font-size: 14px;
-
-}
-
-button {
-
-  cursor: pointer;
-
-  border: none;
-
-  border-radius: 12px;
-
-  padding: 10px 14px;
-
+    color: #858b80;
+    margin-top: 6px;
+    font-size: 14px;
 }
 
 .lang {
-
-  background: #e8e5dc;
-
+    border: 1px solid #d5d9d0;
+    background: white;
+    padding: 9px 13px;
+    border-radius: 12px;
+    font-weight: 600;
+    color: #465b46;
 }
 
-.progress {
-
-  background: white;
-
-  padding: 18px;
-
-  border-radius: 18px;
-
-  margin: 25px 0;
-
+.progress-card {
+    background: #fff;
+    border-radius: 18px;
+    padding: 20px;
+    margin-bottom: 22px;
 }
 
-.bar {
-
-  height: 9px;
-
-  background: #e8e8e2;
-
-  border-radius: 10px;
-
-  overflow: hidden;
-
-  margin-top: 12px;
-
+.progress-info {
+    display: flex;
+    justify-content: space-between;
+    font-size: 14px;
+    margin-bottom: 12px;
 }
 
-.fill {
-
-  height: 100%;
-
-  width: 0%;
-
-  background: #83a889;
-
-  transition: .3s;
-
+.progress-number {
+    font-weight: 700;
+    color: #557653;
 }
 
-section {
-
-  background: white;
-
-  border-radius: 18px;
-
-  padding: 18px;
-
-  margin-bottom: 14px;
-
+.progress-track {
+    height: 9px;
+    background: #e9ece5;
+    border-radius: 20px;
+    overflow: hidden;
 }
 
-h2 {
-
-  font-size: 17px;
-
-  margin: 0 0 14px;
-
+.progress-fill {
+    height: 100%;
+    width: 0%;
+    background: #779574;
+    border-radius: 20px;
+    transition: width 0.2s;
 }
 
-label {
-
-  display: flex;
-
-  align-items: center;
-
-  gap: 12px;
-
-  padding: 11px 0;
-
-  border-bottom: 1px solid #eee;
-
-  font-size: 15px;
-
+.section {
+    background: white;
+    border-radius: 18px;
+    padding: 18px;
+    margin-bottom: 15px;
 }
 
-label:last-child {
-
-  border: none;
-
+.section h2 {
+    font-size: 17px;
+    margin: 0 0 14px;
 }
 
-input {
+.task {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-top: 1px solid #f0f1ed;
+    font-size: 15px;
+    cursor: pointer;
+}
 
-  width: 19px;
+.task:first-of-type {
+    border-top: none;
+}
 
-  height: 19px;
+.task input {
+    appearance: none;
+    width: 22px;
+    height: 22px;
+    min-width: 22px;
+    border: 2px solid #cbd2c6;
+    border-radius: 7px;
+    cursor: pointer;
+    margin: 0;
+}
 
-  accent-color: #83a889;
+.task input:checked {
+    background: #779574;
+    border-color: #779574;
+}
 
+.task input:checked::after {
+    content: "✓";
+    display: block;
+    color: white;
+    font-size: 15px;
+    text-align: center;
+    line-height: 18px;
+}
+
+.task.done span {
+    color: #9da49a;
+    text-decoration: line-through;
 }
 
 .reset {
-
-  background: #e8e5dc;
-
-  width: 100%;
-
-  margin-top: 8px;
-
-  padding: 14px;
-
+    display: block;
+    margin: 25px auto 10px;
+    padding: 12px 20px;
+    border: none;
+    background: transparent;
+    color: #858b80;
+    font-size: 14px;
+    cursor: pointer;
 }
 
+footer {
+    text-align: center;
+    color: #a0a59c;
+    font-size: 12px;
+    margin-top: 25px;
+}
 </style>
-
 </head>
 
 <body>
 
-<div class="app">
+<div class="container">
 
 <header>
-
-  <div>
-
-    <h1>Lunchbox Fix</h1>
-
-    <div class="subtitle" id="date"></div>
-
-  </div>
-
-  <button class="lang" onclick="toggleLanguage()">EN / RU</button>
-
+    <div>
+        <h1>Lunchbox Fix</h1>
+        <div class="subtitle" id="subtitle">Твой ежедневный помощник</div>
+    </div>
+    <button class="lang" id="langButton">EN</button>
 </header>
 
-<div class="progress">
-
-  <strong id="progressText">Готовность: 0%</strong>
-
-  <div class="bar"><div class="fill" id="fill"></div></div>
-
+<div class="progress-card">
+    <div class="progress-info">
+        <span id="progressLabel">Ежедневный прогресс</span>
+        <span class="progress-number" id="progressNumber">0%</span>
+    </div>
+    <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+    </div>
 </div>
 
 <div id="tasks"></div>
 
-<button class="reset" onclick="resetTasks()">Сбросить отметки</button>
+<button class="reset" id="resetButton">Сбросить отметки</button>
+
+<footer>Lunchbox Fix</footer>
 
 </div>
 
 <script>
 
-const translations = {
+const data = {
+    ru: {
+        subtitle: "Твой ежедневный помощник",
+        progress: "Ежедневный прогресс",
+        reset: "Сбросить отметки",
+        sections: [
+            {
+                title: "Приготовить",
+                tasks: ["Еда готова"]
+            },
+            {
+                title: "Собрать",
+                tasks: [
+                    "Еда на месте",
+                    "Приборы на месте",
+                    "Салфетки на месте",
+                    "Напиток на месте",
+                    "Бутылка с водой на месте"
+                ]
+            },
+            {
+                title: "Взять с собой",
+                tasks: [
+                    "Ланч-бокс с собой",
+                    "Вода с собой"
+                ]
+            },
+            {
+                title: "Подготовить",
+                tasks: [
+                    "Ланч-бокс вымыт",
+                    "Приборы вымыты",
+                    "Бутылка вымыта"
+                ]
+            }
+        ]
+    },
 
-  ru: {
-
-    date: "Сегодня",
-
-    progress: "Готовность",
-
-    groups: [
-
-      ["Приготовить", ["Обед приготовлен"]],
-
-      ["Собрать", ["Еда в контейнере", "Приборы на месте", "Салфетки взяты", "Вода или напиток взяты"]],
-
-      ["Взять с собой", ["Ланч-бокс взят"]],
-
-      ["Вернуться домой", ["Контейнер возвращён", "Контейнер вымыт", "Контейнер готов на завтра"]]
-
-    ],
-
-    reset: "Сбросить отметки"
-
-  },
-
-  en: {
-
-    date: "Today",
-
-    progress: "Progress",
-
-    groups: [
-
-      ["Prepare", ["Lunch prepared"]],
-
-      ["Pack", ["Food in container", "Cutlery packed", "Napkins packed", "Water or drink packed"]],
-
-      ["Take with you", ["Lunchbox taken"]],
-
-      ["Back home", ["Container returned", "Container washed", "Container ready for tomorrow"]]
-
-    ],
-
-    reset: "Reset checklist"
-
-  }
-
+    en: {
+        subtitle: "Your daily assistant",
+        progress: "Daily progress",
+        reset: "Reset checklist",
+        sections: [
+            {
+                title: "Prepare",
+                tasks: ["Food is ready"]
+            },
+            {
+                title: "Pack",
+                tasks: [
+                    "Food packed",
+                    "Cutlery packed",
+                    "Napkins packed",
+                    "Drink packed",
+                    "Water bottle packed"
+                ]
+            },
+            {
+                title: "Take with you",
+                tasks: [
+                    "Lunchbox taken",
+                    "Water taken"
+                ]
+            },
+            {
+                title: "Get ready for tomorrow",
+                tasks: [
+                    "Lunchbox washed",
+                    "Cutlery washed",
+                    "Water bottle washed"
+                ]
+            }
+        ]
+    }
 };
 
-let language = "ru";
+let language = localStorage.getItem("lbf_language") || "ru";
 
-let currentDay = new Date().toDateString();
+const today = () => {
+    const d = new Date();
+    return d.getFullYear() + "-" +
+        String(d.getMonth() + 1).padStart(2, "0") + "-" +
+        String(d.getDate()).padStart(2, "0");
+};
 
-function checkDay() {
+let savedDate = localStorage.getItem("lbf_date");
 
-  const savedDay = localStorage.getItem("day");
-
-  if (savedDay !== currentDay) {
-
-    localStorage.setItem("day", currentDay);
-
-    localStorage.removeItem("completed");
-
-  }
-
+if (savedDate !== today()) {
+    localStorage.removeItem("lbf_checks");
+    localStorage.setItem("lbf_date", today());
 }
+
+let checks = JSON.parse(
+    localStorage.getItem("lbf_checks") || "{}"
+);
+
+const tasksContainer = document.getElementById("tasks");
 
 function render() {
+    const current = data[language];
 
-  checkDay();
+    document.getElementById("subtitle").textContent =
+        current.subtitle;
 
-  const t = translations[language];
+    document.getElementById("progressLabel").textContent =
+        current.progress;
 
-  document.getElementById("date").textContent =
+    document.getElementById("resetButton").textContent =
+        current.reset;
 
-    t.date + ": " + new Date().toLocaleDateString();
+    document.getElementById("langButton").textContent =
+        language === "ru" ? "EN" : "RU";
 
-  const completed = JSON.parse(
+    tasksContainer.innerHTML = "";
 
-    localStorage.getItem("completed") || "[]"
+    let index = 0;
 
-  );
+    current.sections.forEach(section => {
+        const sectionElement = document.createElement("div");
+        sectionElement.className = "section";
 
-  const container = document.getElementById("tasks");
+        const heading = document.createElement("h2");
+        heading.textContent = section.title;
+        sectionElement.appendChild(heading);
 
-  container.innerHTML = "";
+        section.tasks.forEach(task => {
+            const id = "task_" + index;
+            const label = document.createElement("label");
+            label.className = "task" + (checks[id] ? " done" : "");
 
-  let index = 0;
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.checked = Boolean(checks[id]);
+            checkbox.dataset.id = id;
 
-  t.groups.forEach(group => {
+            const text = document.createElement("span");
+            text.textContent = task;
 
-    const section = document.createElement("section");
+            label.appendChild(checkbox);
+            label.appendChild(text);
 
-    const title = document.createElement("h2");
+            sectionElement.appendChild(label);
 
-    title.textContent = group[0];
+            index++;
+        });
 
-    section.appendChild(title);
-
-    group[1].forEach(task => {
-
-      const label = document.createElement("label");
-
-      const checkbox = document.createElement("input");
-
-      checkbox.type = "checkbox";
-
-      checkbox.checked = completed.includes(index);
-
-      checkbox.addEventListener("change", () => {
-
-        let updated = JSON.parse(
-
-          localStorage.getItem("completed") || "[]"
-
-        );
-
-        if (checkbox.checked) updated.push(index);
-
-        else updated = updated.filter(x => x !== index);
-
-        localStorage.setItem("completed", JSON.stringify(updated));
-
-        render();
-
-      });
-
-      label.appendChild(checkbox);
-
-      label.appendChild(document.createTextNode(task));
-
-      section.appendChild(label);
-
-      index++;
-
+        tasksContainer.appendChild(sectionElement);
     });
 
-    container.appendChild(section);
-
-  });
-
-  const percent = Math.round(completed.length / index * 100);
-
-  document.getElementById("progressText").textContent =
-
-    t.progress + ": " + percent + "%";
-
-  document.getElementById("fill").style.width = percent + "%";
-
-  document.querySelector(".reset").textContent = t.reset;
-
+    updateProgress();
 }
 
-function toggleLanguage() {
+function updateProgress() {
+    const total = 11;
 
-  language = language === "ru" ? "en" : "ru";
+    const completed = Object.values(checks)
+        .filter(value => value === true).length;
 
-  render();
+    const percent = Math.min(
+        100,
+        Math.round((completed / total) * 100)
+    );
 
+    document.getElementById("progressNumber").textContent =
+        percent + "%";
+
+    document.getElementById("progressFill").style.width =
+        percent + "%";
 }
 
-function resetTasks() {
+tasksContainer.addEventListener("change", function(event) {
+    if (event.target.type !== "checkbox") return;
 
-  localStorage.removeItem("completed");
+    const id = event.target.dataset.id;
 
-  render();
+    checks[id] = event.target.checked;
 
-}
+    localStorage.setItem(
+        "lbf_checks",
+        JSON.stringify(checks)
+    );
+
+    event.target.parentElement.classList.toggle(
+        "done",
+        event.target.checked
+    );
+
+    updateProgress();
+});
+
+document.getElementById("langButton").addEventListener("click", () => {
+    language = language === "ru" ? "en" : "ru";
+
+    localStorage.setItem("lbf_language", language);
+
+    render();
+});
+
+document.getElementById("resetButton").addEventListener("click", () => {
+    checks = {};
+
+    localStorage.setItem("lbf_checks", JSON.stringify(checks));
+
+    render();
+});
 
 render();
 
 </script>
 
 </body>
-
 </html>
