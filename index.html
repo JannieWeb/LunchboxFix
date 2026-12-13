@@ -481,13 +481,15 @@ $("notificationPermission").addEventListener("click",async () => {
 
     $("saveStatus").textContent = data[language].saved;
 
-    alert("Устройство зарегистрировано. Расписание сохранено.");
+    const synced = await syncSettings();
 
-  } catch(error) {
-    alert("Ошибка: " + error.message);
-  }
-});
+if (!synced) {
+  throw new Error("Подписка не готова. Настройки не отправлены.");
+}
 
+$("saveStatus").textContent = data[language].saved;
+
+alert("Устройство зарегистрировано. Расписание сохранено.");
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw.js")
     .catch(error => console.error("Service Worker:",error));
