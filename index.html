@@ -54,6 +54,11 @@
       font-size: 13px;
       margin-top: 5px;
     }
+    .slogan {
+  font-size: 16px;
+  font-weight: 600;
+  margin-top: 6px;
+}
 
     button, select, input { font: inherit; }
 
@@ -283,6 +288,7 @@
     <div>
       <h1>Lunchbox Fix</h1>
       <div class="subtitle" id="subtitle"></div>
+   <div class="slogan" id="slogan"></div>
     </div>
 
     <select class="language" id="language" aria-label="Language">
@@ -402,6 +408,7 @@ const TASKS = [
 const TEXT = {
   ru: {
     subtitle: "Твой ежедневный помощник",
+    slogan: "Ланчбокс не забудешь — голодным не будешь!",
     progress: "Готовность ланч-бокса",
     settings: "Напоминания",
     morning: "Утром — взять ланч-бокс",
@@ -433,6 +440,7 @@ const TEXT = {
   },
   en: {
     subtitle: "Your daily lunchbox assistant",
+    slogan: "Forget the stress, not your lunch!",
     progress: "Lunchbox readiness",
     settings: "Reminders",
     morning: "Morning — take your lunchbox",
