@@ -19,7 +19,7 @@
     {
       "binding": "DB",
       "database_name": "lunchbox-fix-db",
-      "database_id": "REPLACE_WITH_NEW_DATABASE_ID"
+      "database_id": "e2b6fdb6-849c-42ea-99d7-a345b4a6a7ed"
     }
   ]
 }
