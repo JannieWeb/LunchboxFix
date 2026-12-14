@@ -1,19 +1,15 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "lunchbox-fix-new"
+  "name": "lunchbox-fix",
   "main": "worker.js",
   "compatibility_date": "2026-12-14",
-  "compatibility_flags": [
-    "nodejs_compat"
-  ],
+  "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
   "observability": {
     "enabled": true
   },
   "triggers": {
-    "crons": [
-      "* * * * *"
-    ]
+    "crons": ["* * * * *"]
   },
   "d1_databases": [
     {
