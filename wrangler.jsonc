@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "lunchbox-fix",
+  "name": "lunchbox-fix-new"
   "main": "worker.js",
   "compatibility_date": "2026-12-14",
   "compatibility_flags": [
