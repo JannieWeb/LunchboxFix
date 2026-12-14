@@ -1,107 +1,119 @@
-self.addEventListener("install", (event) => {
-  event.waitUntil(self.skipWaiting());
+"use strict";
+
+const CACHE_NAME = "lunchbox-fix-v1";
+
+const APP_FILES = [
+  "./",
+  "./index.html",
+  "./manifest.json"
+];
+
+self.addEventListener("install", event => {
+  event.waitUntil(
+    caches.open(CACHE_NAME)
+      .then(cache => cache.addAll(APP_FILES))
+      .then(() => self.skipWaiting())
+  );
 });
 
-self.addEventListener("activate", (event) => {
-  event.waitUntil(self.clients.claim());
+self.addEventListener("activate", event => {
+  event.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(
+        keys
+          .filter(key => key !== CACHE_NAME)
+          .map(key => caches.delete(key))
+      ))
+      .then(() => self.clients.claim())
+  );
 });
 
-const APP_ICON =
-  "/LunchboxFix/D11631A9-8449-4AFF-B8F4-3751F653C5B5.png";
+self.addEventListener("fetch", event => {
+  const request = event.request;
 
-self.addEventListener("push", (event) => {
-  event.waitUntil((async () => {
-    let payload = {};
+  if (request.method !== "GET") return;
 
-    if (event.data) {
-      const rawData = event.data.text();
+  const url = new URL(request.url);
 
-      try {
-        payload = JSON.parse(rawData);
-      } catch {
-        payload = { body: rawData };
-      }
-    }
+  if (url.origin !== self.location.origin) return;
 
-    const title =
-      typeof payload.title === "string" && payload.title.trim()
-        ? payload.title
-        : "Lunchbox Fix";
+  event.respondWith(
+    fetch(request)
+      .then(response => {
+        if (response.ok && request.url.startsWith(self.location.origin)) {
+          const copy = response.clone();
 
-    const body =
-      typeof payload.body === "string" && payload.body.trim()
-        ? payload.body
-        : "Пора заняться ланчбоксом!";
-
-    const scopeUrl = new URL(self.registration.scope);
-    let targetUrl = new URL("./", scopeUrl);
-
-    if (typeof payload.url === "string" && payload.url.trim()) {
-      try {
-        const requestedUrl = new URL(payload.url, scopeUrl);
-
-        if (
-          requestedUrl.origin === scopeUrl.origin &&
-          requestedUrl.pathname.startsWith(scopeUrl.pathname)
-        ) {
-          targetUrl = requestedUrl;
+          caches.open(CACHE_NAME)
+            .then(cache => cache.put(request, copy));
         }
-      } catch {
-        // Остаётся адрес приложения.
-      }
-    }
 
-    await self.registration.showNotification(title, {
-      body,
-      icon: APP_ICON,
-      badge: APP_ICON,
-      data: {
-        url: targetUrl.href
-      }
-    });
-  })());
+        return response;
+      })
+      .catch(async () => {
+        const cached = await caches.match(request);
+
+        if (cached) return cached;
+
+        if (request.mode === "navigate") {
+          return caches.match("./index.html");
+        }
+
+        return new Response("Offline", {
+          status: 503,
+          headers: { "Content-Type": "text/plain" }
+        });
+      })
+  );
 });
 
-self.addEventListener("notificationclick", (event) => {
+self.addEventListener("push", event => {
+  let data = {
+    title: "Lunchbox Fix",
+    body: "Пора проверить ланч-бокс!",
+    url: "./"
+  };
+
+  if (event.data) {
+    try {
+      data = { ...data, ...event.data.json() };
+    } catch {
+      data.body = event.data.text();
+    }
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(data.title, {
+      body: data.body,
+      icon: "./icon-192.png",
+      badge: "./icon-192.png",
+      data: {
+        url: data.url || "./"
+      }
+    })
+  );
+});
+
+self.addEventListener("notificationclick", event => {
   event.notification.close();
 
-  event.waitUntil((async () => {
-    const scopeUrl = new URL(self.registration.scope);
-    let targetUrl = new URL("./", scopeUrl);
+  const targetUrl = new URL(
+    event.notification.data.url || "./",
+    self.location.origin
+  ).href;
 
-    const savedUrl = event.notification.data?.url;
-
-    if (typeof savedUrl === "string") {
-      try {
-        const requestedUrl = new URL(savedUrl);
-
-        if (
-          requestedUrl.origin === scopeUrl.origin &&
-          requestedUrl.pathname.startsWith(scopeUrl.pathname)
-        ) {
-          targetUrl = requestedUrl;
-        }
-      } catch {
-        // Остаётся адрес приложения.
-      }
-    }
-
-    const windowClients = await self.clients.matchAll({
+  event.waitUntil(
+    self.clients.matchAll({
       type: "window",
       includeUncontrolled: true
-    });
-
-    for (const client of windowClients) {
-      if (
-        new URL(client.url).origin === scopeUrl.origin &&
-        "navigate" in client &&
-        "focus" in client
-      ) {
-        await client.navigate(targetUrl.href);
-        return client.focus();
+    }).then(clientList => {
+      for (const client of clientList) {
+        if (client.url.startsWith(self.location.origin)) {
+          client.navigate(targetUrl);
+          return client.focus();
+        }
       }
-    }
 
-    return self.clients.openWindow(targetUrl.href);
-  })());
+      return self.clients.openWindow(targetUrl);
+    })
+  );
 });
