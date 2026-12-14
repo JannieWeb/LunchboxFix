@@ -716,6 +716,12 @@ async function enableNotifications() {
 
     const config = await configResponse.json();
 
+        const oldSubscription = await registration.pushManager.getSubscription();
+
+    if (oldSubscription) {
+      await oldSubscription.unsubscribe();
+    }
+
     const subscription = await registration.pushManager.subscribe({
       userVisibleOnly: true,
       applicationServerKey: urlBase64ToUint8Array(config.publicKey)
