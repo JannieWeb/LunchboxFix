@@ -2,95 +2,41 @@ import { buildPushPayload } from "@block65/webcrypto-web-push";
 
 const APP_ORIGIN = "https://jannieweb.github.io";
 const APP_URL = "https://jannieweb.github.io/LunchboxFix/";
-const DEFAULT_TIMEZONE = "Europe/Nicosia";
-const REMINDER_GRACE_MINUTES = 5;
+
+const CORS_HEADERS = {
+  "Access-Control-Allow-Origin": APP_ORIGIN,
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type",
+  "Content-Type": "application/json; charset=utf-8"
+};
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: {
-      "Content-Type": "application/json; charset=utf-8",
-      "Access-Control-Allow-Origin": APP_ORIGIN,
-      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type",
-      "Cache-Control": "no-store"
-    }
+    headers: CORS_HEADERS
   });
 }
 
 function validTime(value) {
   return typeof value === "string" &&
-    /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
+    /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
 }
 
-function decodeBase64Url(value) {
-  const base64 = value
-    .replace(/-/g, "+")
-    .replace(/_/g, "/");
-
-  return Uint8Array.from(
-    atob(base64 + "=".repeat((4 - base64.length % 4) % 4)),
-    c => c.charCodeAt(0)
-  );
+function validDays(value) {
+  return Array.isArray(value) &&
+    value.every(day =>
+      Number.isInteger(day) && day >= 1 && day <= 7
+    );
 }
 
-function encodeBase64Url(bytes) {
-  let binary = "";
-  for (const byte of bytes) {
-    binary += String.fromCharCode(byte);
-  }
-
-  return btoa(binary)
-    .replace(/=/g, "")
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_");
+function validClientId(value) {
+  return typeof value === "string" &&
+    /^[a-f0-9-]{36}$/i.test(value);
 }
 
-async function validateVapid(env) {
-  if (
-    !env.VAPID_PUBLIC_KEY ||
-    !env.VAPID_PRIVATE_KEY ||
-    !env.VAPID_SUBJECT
-  ) {
-    throw new Error("VAPID secrets are missing");
-  }
-
-  const publicBytes = decodeBase64Url(env.VAPID_PUBLIC_KEY);
-  const privateBytes = decodeBase64Url(env.VAPID_PRIVATE_KEY);
-
-  if (publicBytes.length !== 65 || publicBytes[0] !== 4) {
-    throw new Error("Invalid VAPID public key");
-  }
-
-  if (privateBytes.length !== 32) {
-    throw new Error("Invalid VAPID private key");
-  }
-
-  const jwk = {
-    kty: "EC",
-    crv: "P-256",
-    x: encodeBase64Url(publicBytes.slice(1, 33)),
-    y: encodeBase64Url(publicBytes.slice(33, 65)),
-    d: encodeBase64Url(privateBytes),
-    ext: true,
-    key_ops: ["sign"]
-  };
-
-  return crypto.subtle.importKey(
-    "jwk",
-    jwk,
-    {
-      name: "ECDSA",
-      namedCurve: "P-256"
-    },
-    false,
-    ["sign"]
-  );
-}
-
-function getLocalTime(timezone) {
+function getLocalDateTime() {
   const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: timezone,
+    timeZone: "Europe/Nicosia",
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -100,10 +46,11 @@ function getLocalTime(timezone) {
     hourCycle: "h23"
   }).formatToParts(new Date());
 
-  const get = type =>
-    parts.find(p => p.type === type)?.value;
+  const values = Object.fromEntries(
+    parts.map(part => [part.type, part.value])
+  );
 
-  const weekdays = {
+  const weekdayMap = {
     Mon: 1,
     Tue: 2,
     Wed: 3,
@@ -114,381 +61,267 @@ function getLocalTime(timezone) {
   };
 
   return {
-    date: `${get("year")}-${get("month")}-${get("day")}`,
-    time: `${get("hour")}:${get("minute")}`,
-    day: weekdays[get("weekday")]
+    date: `${values.year}-${values.month}-${values.day}`,
+    time: `${values.hour}:${values.minute}`,
+    weekday: weekdayMap[values.weekday]
   };
 }
 
-function isDue(target, current) {
-  if (!validTime(target) || !validTime(current)) {
-    return false;
+function getVapid(env) {
+  if (
+    !env.VAPID_SUBJECT ||
+    !env.VAPID_PUBLIC_KEY ||
+    !env.VAPID_PRIVATE_KEY
+  ) {
+    throw new Error("VAPID secrets are not configured.");
   }
 
-  const [th, tm] = target.split(":").map(Number);
-  const [ch, cm] = current.split(":").map(Number);
-
-  const difference = ch * 60 + cm - (th * 60 + tm);
-
-  return difference >= 0 &&
-    difference <= REMINDER_GRACE_MINUTES;
-}
-
-async function sendPush(subscription, env, title, body) {
-  await validateVapid(env);
-
-  const vapid = {
+  return {
     subject: env.VAPID_SUBJECT,
     publicKey: env.VAPID_PUBLIC_KEY,
     privateKey: env.VAPID_PRIVATE_KEY
   };
-
-  const payload = JSON.stringify({
-    title,
-    body,
-    url: APP_URL
-  });
-
-  const request = await buildPushPayload(
-    { data: payload },
-    subscription,
-    vapid
-  );
-
-  return fetch(subscription.endpoint, request);
 }
 
-async function removeSubscription(env, endpoint) {
-  await env.DB.prepare(
-    "DELETE FROM reminder_preferences WHERE endpoint = ?"
-  ).bind(endpoint).run();
+async function handleRequest(request, env) {
+  const url = new URL(request.url);
 
-  await env.DB.prepare(
-    "DELETE FROM push_subscriptions WHERE endpoint = ?"
-  ).bind(endpoint).run();
+  if (request.method === "OPTIONS") {
+    return new Response(null, {
+      status: 204,
+      headers: CORS_HEADERS
+    });
+  }
+
+  if (request.method === "GET" && url.pathname === "/api/public-key") {
+    if (!env.VAPID_PUBLIC_KEY) {
+      return json({ error: "Push keys are not configured." }, 500);
+    }
+
+    return json({ publicKey: env.VAPID_PUBLIC_KEY });
+  }
+
+  if (request.method === "POST" && url.pathname === "/api/preferences") {
+    const data = await request.json();
+
+    if (
+      !validClientId(data.clientId) ||
+      !validTime(data.morningTime) ||
+      !validTime(data.eveningTime) ||
+      !validDays(data.morningDays) ||
+      !validDays(data.eveningDays)
+    ) {
+      return json({ error: "Invalid preferences." }, 400);
+    }
+
+    await env.DB.prepare(`
+      INSERT INTO reminder_preferences (
+        client_id,
+        morning_time,
+        evening_time,
+        morning_days,
+        evening_days,
+        updated_at
+      )
+      VALUES (?, ?, ?, ?, ?, ?)
+      ON CONFLICT(client_id) DO UPDATE SET
+        morning_time = excluded.morning_time,
+        evening_time = excluded.evening_time,
+        morning_days = excluded.morning_days,
+        evening_days = excluded.evening_days,
+        updated_at = excluded.updated_at
+    `).bind(
+      data.clientId,
+      data.morningTime,
+      data.eveningTime,
+      JSON.stringify(data.morningDays),
+      JSON.stringify(data.eveningDays),
+      new Date().toISOString()
+    ).run();
+
+    return json({ success: true });
+  }
+
+  if (request.method === "POST" && url.pathname === "/api/subscribe") {
+    const data = await request.json();
+    const subscription = data.subscription;
+
+    if (
+      !validClientId(data.clientId) ||
+      !subscription ||
+      typeof subscription.endpoint !== "string" ||
+      !subscription.endpoint.startsWith("https://") ||
+      !subscription.keys ||
+      typeof subscription.keys.p256dh !== "string" ||
+      typeof subscription.keys.auth !== "string"
+    ) {
+      return json({ error: "Invalid push subscription." }, 400);
+    }
+
+    await env.DB.prepare(`
+      INSERT INTO push_subscriptions (
+        client_id,
+        endpoint,
+        subscription_json,
+        updated_at
+      )
+      VALUES (?, ?, ?, ?)
+      ON CONFLICT(endpoint) DO UPDATE SET
+        client_id = excluded.client_id,
+        subscription_json = excluded.subscription_json,
+        updated_at = excluded.updated_at
+    `).bind(
+      data.clientId,
+      subscription.endpoint,
+      JSON.stringify(subscription),
+      new Date().toISOString()
+    ).run();
+
+    return json({ success: true });
+  }
+
+  return json({ error: "Not found." }, 404);
 }
 
-async function sendReminder(env, row, type, local) {
-  const morning = type === "morning";
+async function sendReminders(env) {
+  const now = getLocalDateTime();
 
-  const enabled = morning
-    ? row.morning_enabled
-    : row.evening_enabled;
+  const { results: preferences } = await env.DB.prepare(`
+    SELECT *
+    FROM reminder_preferences
+    WHERE morning_time = ?
+       OR evening_time = ?
+  `).bind(now.time, now.time).all();
 
-  const targetTime = morning
-    ? row.morning_time
-    : row.evening_time;
+  for (const preference of preferences) {
+    const reminders = [
+      {
+        type: "morning",
+        time: preference.morning_time,
+        days: JSON.parse(preference.morning_days),
+        title: "Lunchbox Fix",
+        body: "Не забудь взять ланч-бокс!"
+      },
+      {
+        type: "evening",
+        time: preference.evening_time,
+        days: JSON.parse(preference.evening_days),
+        title: "Lunchbox Fix",
+        body: "Пора подготовить ланч-бокс на завтра!"
+      }
+    ];
 
-  const lastSent = morning
-    ? row.last_morning_sent
-    : row.last_evening_sent;
-
-  if (
-    Number(enabled) !== 1 ||
-    !isDue(targetTime, local.time) ||
-    lastSent === local.date
-  ) {
-    return;
-  }
-
-  let subscription;
-
-  try {
-    subscription = JSON.parse(row.subscription_json);
-  } catch {
-    await removeSubscription(env, row.endpoint);
-    return;
-  }
-
-  if (
-    !subscription.endpoint ||
-    !subscription.keys?.p256dh ||
-    !subscription.keys?.auth
-  ) {
-    await removeSubscription(env, row.endpoint);
-    return;
-  }
-
-  const title = "Lunchbox Fix";
-
-  const body = morning
-    ? "Не забудь взять ланч-бокс с собой!"
-    : "Пора подготовить ланч-бокс на завтра!";
-
-  const response = await sendPush(
-    subscription,
-    env,
-    title,
-    body
-  );
-
-  if (response.status === 404 || response.status === 410) {
-    await removeSubscription(env, row.endpoint);
-    return;
-  }
-
-  if (!response.ok) {
-    throw new Error(
-      `Push service error: ${response.status}`
-    );
-  }
-
-  const column = morning
-    ? "last_morning_sent"
-    : "last_evening_sent";
-
-  await env.DB.prepare(
-    `UPDATE reminder_preferences
-     SET ${column} = ?
-     WHERE endpoint = ?`
-  ).bind(local.date, row.endpoint).run();
-}
-
-async function sendScheduledReminders(env) {
-  console.log("CRON STARTED");
-
-  const result = await env.DB.prepare(`
-    SELECT
-      r.endpoint,
-      r.morning_enabled,
-      r.morning_time,
-      r.evening_enabled,
-      r.evening_time,
-      r.days,
-      r.timezone,
-      r.last_morning_sent,
-      r.last_evening_sent,
-      p.subscription_json
-    FROM reminder_preferences r
-    INNER JOIN push_subscriptions p
-      ON p.endpoint = r.endpoint
-  `).all();
-
-  console.log(
-    "SUBSCRIPTIONS FOUND:",
-    result.results?.length || 0
-  );
-
-  for (const row of result.results || []) {
-    try {
-      const timezone = row.timezone || DEFAULT_TIMEZONE;
-      const local = getLocalTime(timezone);
-
-      const days = JSON.parse(row.days || "[]");
-
-      if (!Array.isArray(days) || !days.includes(local.day)) {
+    for (const reminder of reminders) {
+      if (
+        reminder.time !== now.time ||
+        !reminder.days.includes(now.weekday)
+      ) {
         continue;
       }
 
-      await sendReminder(env, row, "morning", local);
-      await sendReminder(env, row, "evening", local);
+      const reservation = await env.DB.prepare(`
+        INSERT OR IGNORE INTO sent_reminders (
+          client_id,
+          reminder_date,
+          reminder_type
+        )
+        VALUES (?, ?, ?)
+      `).bind(
+        preference.client_id,
+        now.date,
+        reminder.type
+      ).run();
 
-    } catch (error) {
-      console.error(
-        "Reminder failed:",
-        error?.message || error
-      );
+      if (reservation.meta.changes === 0) {
+        continue;
+      }
+
+      const { results: subscriptions } = await env.DB.prepare(`
+        SELECT endpoint, subscription_json
+        FROM push_subscriptions
+        WHERE client_id = ?
+      `).bind(preference.client_id).all();
+
+      let delivered = false;
+
+      for (const row of subscriptions) {
+        try {
+          const subscription = JSON.parse(row.subscription_json);
+
+          const payload = await buildPushPayload(
+            {
+              data: {
+                title: reminder.title,
+                body: reminder.body,
+                url: APP_URL
+              },
+              options: {
+                ttl: 3600,
+                urgency: "normal"
+              }
+            },
+            subscription,
+            getVapid(env)
+          );
+
+          const response = await fetch(subscription.endpoint, payload);
+
+          if (response.status === 404 || response.status === 410) {
+            await env.DB.prepare(`
+              DELETE FROM push_subscriptions
+              WHERE endpoint = ?
+            `).bind(row.endpoint).run();
+          } else if (response.ok) {
+            delivered = true;
+          } else {
+            console.error(
+              "Push service error:",
+              response.status,
+              await response.text()
+            );
+          }
+        } catch (error) {
+          console.error("Push delivery failed:", error);
+        }
+      }
+
+      if (!delivered) {
+        await env.DB.prepare(`
+          DELETE FROM sent_reminders
+          WHERE client_id = ?
+            AND reminder_date = ?
+            AND reminder_type = ?
+        `).bind(
+          preference.client_id,
+          now.date,
+          reminder.type
+        ).run();
+      }
     }
   }
-
-  console.log("CRON FINISHED");
-}
-
-async function handleSubscribe(request, env) {
-  const subscription = await request.json();
-
-  if (
-    !subscription.endpoint ||
-    !subscription.keys?.p256dh ||
-    !subscription.keys?.auth
-  ) {
-    return json({
-      success: false,
-      error: "Invalid subscription"
-    }, 400);
-  }
-
-  await env.DB.prepare(`
-    INSERT INTO push_subscriptions (
-      id,
-      endpoint,
-      subscription_json
-    )
-    VALUES (?, ?, ?)
-    ON CONFLICT(endpoint)
-    DO UPDATE SET
-      subscription_json = excluded.subscription_json
-  `).bind(
-    crypto.randomUUID(),
-    subscription.endpoint,
-    JSON.stringify(subscription)
-  ).run();
-
-  return json({ success: true });
-}
-
-async function handleSettings(request, env) {
-  const settings = await request.json();
-
-  if (
-    !settings.endpoint ||
-    !validTime(settings.morningTime) ||
-    !validTime(settings.eveningTime) ||
-    typeof settings.morningEnabled !== "boolean" ||
-    typeof settings.eveningEnabled !== "boolean" ||
-    !Array.isArray(settings.days)
-  ) {
-    return json({
-      success: false,
-      error: "Invalid settings"
-    }, 400);
-  }
-
-  const days = settings.days;
-
-  if (
-    days.some(day =>
-      !Number.isInteger(day) || day < 1 || day > 7
-    )
-  ) {
-    return json({
-      success: false,
-      error: "Invalid weekdays"
-    }, 400);
-  }
-
-  const timezone = settings.timezone || DEFAULT_TIMEZONE;
-
-  try {
-    new Intl.DateTimeFormat("en-US", {
-      timeZone: timezone
-    });
-  } catch {
-    return json({
-      success: false,
-      error: "Invalid timezone"
-    }, 400);
-  }
-
-  const registered = await env.DB.prepare(
-    "SELECT endpoint FROM push_subscriptions WHERE endpoint = ?"
-  ).bind(settings.endpoint).first();
-
-  if (!registered) {
-    return json({
-      success: false,
-      error: "Device is not registered"
-    }, 404);
-  }
-
-  await env.DB.prepare(`
-    INSERT INTO reminder_preferences (
-      endpoint,
-      morning_enabled,
-      morning_time,
-      evening_enabled,
-      evening_time,
-      days,
-      timezone
-    )
-    VALUES (?, ?, ?, ?, ?, ?, ?)
-    ON CONFLICT(endpoint)
-    DO UPDATE SET
-      morning_enabled = excluded.morning_enabled,
-      morning_time = excluded.morning_time,
-      evening_enabled = excluded.evening_enabled,
-      evening_time = excluded.evening_time,
-      days = excluded.days,
-      timezone = excluded.timezone
-  `).bind(
-    settings.endpoint,
-    settings.morningEnabled ? 1 : 0,
-    settings.morningTime,
-    settings.eveningEnabled ? 1 : 0,
-    settings.eveningTime,
-    JSON.stringify(days),
-    timezone
-  ).run();
-
-  return json({ success: true });
 }
 
 export default {
   async fetch(request, env) {
-    const url = new URL(request.url);
-
-    if (request.method === "OPTIONS") {
-      return json({ success: true });
-    }
-
     const origin = request.headers.get("Origin");
 
     if (origin && origin !== APP_ORIGIN) {
-      return json({
-        success: false,
-        error: "Origin not allowed"
-      }, 403);
+      return new Response("Forbidden", { status: 403 });
     }
 
     try {
-      if (
-        request.method === "GET" &&
-        url.pathname === "/health"
-      ) {
-        const database = await env.DB.prepare(
-          "SELECT 1 AS test"
-        ).first();
-
-        await validateVapid(env);
-
-        return json({
-          success: true,
-          database: database ? "connected" : "error",
-          vapid: "valid"
-        });
-      }
-
-      if (
-        request.method === "POST" &&
-        url.pathname === "/subscribe"
-      ) {
-        return await handleSubscribe(request, env);
-      }
-
-      if (
-        request.method === "POST" &&
-        url.pathname === "/settings"
-      ) {
-        return await handleSettings(request, env);
-      }
-
-      return json({
-        success: false,
-        error: "Not found"
-      }, 404);
-
+      return await handleRequest(request, env);
     } catch (error) {
-      console.error(
-        "Worker error:",
-        error?.stack || error?.message || error
-      );
-
-      return json({
-        success: false,
-        error: error?.message || "Internal server error"
-      }, 500);
+      console.error("Request failed:", error);
+      return json({ error: "Internal server error." }, 500);
     }
   },
 
   async scheduled(controller, env, ctx) {
-    console.log(
-      "CRON:",
-      controller.cron,
-      new Date().toISOString()
-    );
-
     ctx.waitUntil(
-      sendScheduledReminders(env)
+      sendReminders(env).catch(error => {
+        console.error("Reminder processing failed:", error);
+      })
     );
   }
 };
