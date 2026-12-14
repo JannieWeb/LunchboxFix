@@ -86,7 +86,7 @@ async function sendPush(subscription, env, title, body) {
   });
 
   const request = await buildPushPayload(
-    message,
+    { data: message },
     subscription,
     vapid
   );
