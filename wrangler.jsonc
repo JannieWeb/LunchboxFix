@@ -1,20 +1,20 @@
 {
-“$schema”: “node_modules/wrangler/config-schema.json”,
-“name”: “bitter-lab-588e”,
-“main”: “worker.js”,
-“compatibility_date”: “2026-12-13”,
-“d1_databases”: [
-{
-“binding”: “DB”,
-“database_name”: “lunchbox-fix-db”,
-“database_id”: “2b28a56b-0a24-43d2-9bbf-0c3828bc4aed”
-}
-],
-“triggers”: {
-“crons”: [”* * * * *”]
-},
-“observability”: {
-“enabled”: true,
-“head_sampling_rate”: 1
-}
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "bitter-lab-588e",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-13",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "lunchbox-fix-db",
+      "database_id": "2b28a56b-0a24-43d2-9bbf-0c3828bc4aed"
+    }
+  ],
+  "triggers": {
+    "crons": ["* * * * *"]
+  },
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1
+  }
 }
