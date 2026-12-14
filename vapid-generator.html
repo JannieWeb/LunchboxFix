@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VAPID Key Generator</title>
+</head>
+<body>
+<h2>VAPID Key Generator</h2>
+<button id="generate">Generate new keys</button>
+
+<p>Public key:</p>
+<textarea id="publicKey" rows="4" style="width:100%"></textarea>
+
+<p>Private key:</p>
+<textarea id="privateKey" rows="4" style="width:100%"></textarea>
+
+<script>
+function base64url(buffer) {
+  const bytes = new Uint8Array(buffer);
+  let binary = "";
+  bytes.forEach(byte => binary += String.fromCharCode(byte));
+  return btoa(binary)
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+}
+
+document.getElementById("generate").onclick = async () => {
+  const pair = await crypto.subtle.generateKey(
+    { name: "ECDSA", namedCurve: "P-256" },
+    true,
+    ["sign", "verify"]
+  );
+
+  const jwk = await crypto.subtle.exportKey("jwk", pair.publicKey);
+  const privateJwk = await crypto.subtle.exportKey("jwk", pair.privateKey);
+
+  const publicBytes = new Uint8Array(65);
+  publicBytes[0] = 4;
+
+  const x = Uint8Array.from(atob(
+    jwk.x.replace(/-/g, "+").replace(/_/g, "/") + "=="
+  ), c => c.charCodeAt(0));
+
+  const y = Uint8Array.from(atob(
+    jwk.y.replace(/-/g, "+").replace(/_/g, "/") + "=="
+  ), c => c.charCodeAt(0));
+
+  publicBytes.set(x, 1);
+  publicBytes.set(y, 33);
+
+  document.getElementById("publicKey").value =
+    base64url(publicBytes);
+
+  document.getElementById("privateKey").value =
+    privateJwk.d;
+};
+</script>
+</body>
+</html>
