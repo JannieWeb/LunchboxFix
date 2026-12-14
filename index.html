@@ -509,29 +509,52 @@ async function getSubscription(){
 
   await navigator.serviceWorker.ready;
 
+  if(!("Notification" in window)){
+    throw new Error(data[language].errors.unsupported);
+  }
+
+  if(Notification.permission !== "granted"){
+    throw new Error(data[language].errors.permission);
+  }
+
+  const applicationServerKey =
+    urlBase64ToUint8Array(VAPID_PUBLIC_KEY);
+
   let subscription =
     await registration.pushManager.getSubscription();
 
+  if(subscription){
+    const oldKey =
+      subscription.options.applicationServerKey;
+
+    const oldBytes = oldKey
+      ? new Uint8Array(oldKey)
+      : null;
+
+    const matches = oldBytes &&
+      oldBytes.length === applicationServerKey.length &&
+      oldBytes.every((byte,index) =>
+        byte === applicationServerKey[index]
+      );
+
+    if(!matches){
+      await subscription.unsubscribe();
+      subscription = null;
+    }
+  }
+
   if(!subscription){
-    if(!("Notification" in window)){
-      throw new Error(data[language].errors.unsupported);
-    }
-
-    if(Notification.permission !== "granted"){
-      throw new Error(data[language].errors.permission);
-    }
-
     subscription =
       await registration.pushManager.subscribe({
         userVisibleOnly:true,
-        applicationServerKey:
-          urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+        applicationServerKey
       });
   }
 
   pushSubscription = subscription;
 
   return subscription;
+}
 }
 
 /* SERVER SYNCHRONIZATION */
