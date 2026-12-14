@@ -3,6 +3,9 @@ import { buildPushPayload } from "@block65/webcrypto-web-push";
 const APP_ORIGIN = "https://jannieweb.github.io";
 const APP_URL = "https://jannieweb.github.io/LunchboxFix/";
 
+// Допустимая задержка запуска Cron после назначенного времени.
+const REMINDER_GRACE_MINUTES = 5;
+
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -64,6 +67,33 @@ function getLocalTime(timezone) {
   };
 }
 
+// Проверяет, наступило ли время напоминания.
+// Учитывает задержку Cron до 5 минут.
+function isReminderDue(scheduledTime, currentTime) {
+  if (!validTime(scheduledTime) || !validTime(currentTime)) {
+    return false;
+  }
+
+  const [scheduledHours, scheduledMinutes] =
+    scheduledTime.split(":").map(Number);
+
+  const [currentHours, currentMinutes] =
+    currentTime.split(":").map(Number);
+
+  const scheduledTotal =
+    scheduledHours * 60 + scheduledMinutes;
+
+  const currentTotal =
+    currentHours * 60 + currentMinutes;
+
+  const difference = currentTotal - scheduledTotal;
+
+  return (
+    difference >= 0 &&
+    difference <= REMINDER_GRACE_MINUTES
+  );
+}
+
 async function sendPush(subscription, env, title, body) {
   if (
     !env.VAPID_SUBJECT ||
@@ -121,7 +151,7 @@ async function sendOneReminder(env, row, type, local) {
 
   if (
     Number(enabled) !== 1 ||
-    scheduledTime !== local.time ||
+    !isReminderDue(scheduledTime, local.time) ||
     lastSent === local.date
   ) {
     return;
@@ -200,7 +230,15 @@ async function sendScheduledReminders(env) {
     try {
       const timezone = row.timezone || "Europe/Nicosia";
       const local = getLocalTime(timezone);
-      const days = JSON.parse(row.days || "[]");
+
+      let days;
+
+      try {
+        days = JSON.parse(row.days || "[]");
+      } catch {
+        console.error("Invalid reminder days:", row.endpoint);
+        continue;
+      }
 
       if (
         !Array.isArray(days) ||
