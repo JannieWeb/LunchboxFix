@@ -760,7 +760,34 @@ document.getElementById("enableNotifications").addEventListener("click", enableN
 document.getElementById("helpButton").addEventListener("click", () => {
   document.getElementById("helpModal").classList.add("open");
 });
+document.getElementById("inviteButton").addEventListener("click", async () => {
+  const shareData = {
+    title: "Lunchbox Fix",
+    text: language === "ru"
+      ? "Попробуй Lunchbox Fix — помощник для подготовки ланч-бокса."
+      : "Try Lunchbox Fix — your daily lunchbox assistant.",
+    url: "https://jannieweb.github.io/LunchboxFix/"
+  };
 
+  if (navigator.share) {
+    try {
+      await navigator.share(shareData);
+    } catch (error) {
+      if (error.name !== "AbortError") {
+        console.error("Sharing failed:", error);
+      }
+    }
+  } else {
+    try {
+      await navigator.clipboard.writeText(shareData.url);
+      document.getElementById("notificationStatus").textContent =
+        language === "ru" ? "Ссылка скопирована." : "Link copied.";
+    } catch (error) {
+      document.getElementById("notificationStatus").textContent =
+        language === "ru" ? "Не удалось скопировать ссылку." : "Could not copy the link.";
+    }
+  }
+});
 document.getElementById("closeHelp").addEventListener("click", () => {
   document.getElementById("helpModal").classList.remove("open");
 });
