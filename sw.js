@@ -1,23 +1,26 @@
 self.addEventListener("install", (event) => {
   event.waitUntil(self.skipWaiting());
 });
- 
+
 self.addEventListener("activate", (event) => {
   event.waitUntil(self.clients.claim());
 });
+
+const APP_ICON =
+  "/LunchboxFix/D11631A9-8449-4AFF-B8F4-3751F653C5B5.png";
 
 self.addEventListener("push", (event) => {
   event.waitUntil((async () => {
     let payload = {};
 
-    try {
-      if (event.data) {
-        payload = event.data.json();
+    if (event.data) {
+      const rawData = event.data.text();
+
+      try {
+        payload = JSON.parse(rawData);
+      } catch {
+        payload = { body: rawData };
       }
-    } catch {
-      payload = {
-        body: event.data ? event.data.text() : ""
-      };
     }
 
     const title =
@@ -44,14 +47,14 @@ self.addEventListener("push", (event) => {
           targetUrl = requestedUrl;
         }
       } catch {
-        // Используется адрес приложения по умолчанию.
+        // Остаётся адрес приложения.
       }
     }
 
     await self.registration.showNotification(title, {
       body,
-      icon: "./icon-192.png",
-      badge: "./icon-192.png",
+      icon: APP_ICON,
+      badge: APP_ICON,
       data: {
         url: targetUrl.href
       }
@@ -79,7 +82,7 @@ self.addEventListener("notificationclick", (event) => {
           targetUrl = requestedUrl;
         }
       } catch {
-        // Используется адрес приложения по умолчанию.
+        // Остаётся адрес приложения.
       }
     }
 
@@ -90,7 +93,7 @@ self.addEventListener("notificationclick", (event) => {
 
     for (const client of windowClients) {
       if (
-        client.url.startsWith(scopeUrl.origin) &&
+        new URL(client.url).origin === scopeUrl.origin &&
         "navigate" in client &&
         "focus" in client
       ) {
