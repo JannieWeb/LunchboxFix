@@ -1,27 +1,21 @@
 {
-  "id": "/LunchboxFix/",
-  "name": "Lunchbox Fix",
-  "short_name": "Lunchbox Fix",
-  "description": "Your daily lunchbox assistant",
-  "lang": "ru",
-  "start_url": "/LunchboxFix/",
-  "scope": "/LunchboxFix/",
-  "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#f5f2eb",
-  "theme_color": "#71866c",
-  "icons": [
-    {
-      "src": "/LunchboxFix/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/LunchboxFix/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    }
-  ]
+“id”: “/LunchboxFix/”,
+“name”: “Lunchbox Fix”,
+“short_name”: “Lunchbox Fix”,
+“description”: “Your daily lunchbox assistant”,
+“lang”: “ru”,
+“start_url”: “/LunchboxFix/”,
+“scope”: “/LunchboxFix/”,
+“display”: “standalone”,
+“orientation”: “portrait”,
+“background_color”: “#f5f2eb”,
+“theme_color”: “#71866c”,
+“icons”: [
+{
+“src”: “./D11631A9-8449-4AFF-B8F4-3751F653C5B5.png”,
+“sizes”: “any”,
+“type”: “image/png”,
+“purpose”: “any”
+}
+]
 }
